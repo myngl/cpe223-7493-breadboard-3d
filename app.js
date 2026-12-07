@@ -105,9 +105,8 @@ const POWER_STEP1 = {
   },
 };
 
-const BASE_STEPS = {
-  1: POWER_STEP1.mb102,
-  2: {
+const CLOCK_STEP2 = {
+  555: {
     title: "Step 2 · NE555 ~1 Hz Astable Clock",
     desc: "DIP-8 straddles the center trench (notch LEFT at col 16). R_A=1kΩ, R_B=68kΩ, C=10µF gives f ≈ 1.05 Hz.",
     wires: [
@@ -119,6 +118,23 @@ const BASE_STEPS = {
       { label: "Clock OUT → 7493 Pin 14 CKA", coord: "18d → 30g", color: "#14b8a6" },
     ],
   },
+  button: {
+    title: "Step 2 · Debounced Tactile Push-Button Clock",
+    desc: "6×6mm tactile switch straddles the trench (cols 18 & 20). 1 kΩ pulls CKA HIGH; pressing pulls CKA LOW (falling edge increments 7493) and flashes the red LED. Tip: click the 3D button or press Space!",
+    wires: [
+      { label: "6×6mm Tactile Switch", coord: "18e, 18f / 20e, 20f", color: "#2d323b" },
+      { label: "R_pullup 1 kΩ (+5V → Side A)", coord: "18(+) → 18i", color: "#d4b582" },
+      { label: "0.1 µF (104) Debounce Cap", coord: "18h → 20h", color: "#e09f29" },
+      { label: "Switch Side B → GND", coord: "20a → 20(-)", color: "#1c1f24" },
+      { label: "Red Pulse LED + 330 Ω", coord: "23(+)→23c/22c→18b", color: "#dc2626" },
+      { label: "Switch Node → 7493 Pin 14 CKA", coord: "18g → 30g", color: "#14b8a6" },
+    ],
+  },
+};
+
+const BASE_STEPS = {
+  1: POWER_STEP1.mb102,
+  2: CLOCK_STEP2["555"],
   3: {
     title: "Step 3 · IC 7493 Counter & Decoupling",
     desc: "DIP-14 straddles cols 30–36 (notch LEFT at col 30). Double-check Pin 5 (+5V) and Pin 10 (GND) before powering on!",
@@ -193,17 +209,27 @@ let renderer;
 let controls;
 let activeMode = "exp1-mod10-bcd";
 let activePower = "mb102";
+let activeClock = "555";
 let activeStep = 6;
 
-function assetKey(modeId = activeMode, power = activePower) {
-  return power === "mb102" ? `${modeId}-mb102` : modeId;
+function assetKey(modeId = activeMode, power = activePower, clock = activeClock) {
+  const pSuf = power === "mb102" ? "-mb102" : "";
+  const cSuf = clock === "button" ? "-btn" : "";
+  return `${modeId}${pSuf}${cSuf}`;
 }
 let currentModel = null;
 let ledMeshes = {};
+let btnPlunger = null;
+let btnRestY = 0;
+let btnPressUntil = 0;
 let isPlaying = true;
 let countVal = 0;
 let clkPhase = false;
 let lastTickMs = 0;
+
+const raycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+let pointerDownPos = null;
 
 // Smooth camera lerp state
 let camAnim = null;
@@ -307,9 +333,63 @@ function bindUI() {
         b.classList.toggle("is-active", b === btn);
       }
       updateGuideUI();
-      loadMode(activeMode, activePower);
+      loadMode(activeMode, activePower, activeClock);
     });
   }
+
+  for (const btn of document.querySelectorAll(".clk-btn")) {
+    btn.addEventListener("click", () => {
+      const c = btn.dataset.clock;
+      if (c === activeClock) return;
+      activeClock = c;
+      for (const b of document.querySelectorAll(".clk-btn")) {
+        b.classList.toggle("is-active", b === btn);
+      }
+      if (activeClock === "button") {
+        isPlaying = false;
+        clkPhase = false;
+        playToggle.textContent = "Auto";
+        playToggle.classList.remove("is-primary");
+        stepPulseBtn.textContent = "Press (+1)";
+        stepPulseBtn.classList.add("is-primary");
+      } else {
+        isPlaying = true;
+        playToggle.textContent = "Pause";
+        playToggle.classList.add("is-primary");
+        stepPulseBtn.textContent = "+1";
+        stepPulseBtn.classList.remove("is-primary");
+      }
+      updateGuideUI();
+      updateLedVisuals();
+      loadMode(activeMode, activePower, activeClock);
+    });
+  }
+
+  // Click directly on the 3D tactile push-button plunger to pulse the counter!
+  renderer.domElement.addEventListener("pointerdown", (e) => {
+    pointerDownPos = { x: e.clientX, y: e.clientY };
+  });
+  renderer.domElement.addEventListener("pointerup", (e) => {
+    if (!pointerDownPos || !btnPlunger || activeClock !== "button") return;
+    const dx = e.clientX - pointerDownPos.x;
+    const dy = e.clientY - pointerDownPos.y;
+    if (dx * dx + dy * dy > 36) return; // ignore orbit drags
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObject(btnPlunger, true);
+    if (hits.length > 0) {
+      triggerButtonPress();
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && activeClock === "button" && !e.repeat) {
+      e.preventDefault();
+      triggerButtonPress();
+    }
+  });
 
   for (const pill of document.querySelectorAll(".step-pill")) {
     pill.addEventListener("click", () => {
@@ -339,15 +419,19 @@ function bindUI() {
 
   playToggle.addEventListener("click", () => {
     isPlaying = !isPlaying;
-    playToggle.textContent = isPlaying ? "Pause" : "Play";
+    playToggle.textContent = isPlaying ? "Pause" : activeClock === "button" ? "Auto" : "Play";
     playToggle.classList.toggle("is-primary", isPlaying);
   });
 
   stepPulseBtn.addEventListener("click", () => {
     isPlaying = false;
-    playToggle.textContent = "Play";
+    playToggle.textContent = activeClock === "button" ? "Auto" : "Play";
     playToggle.classList.remove("is-primary");
-    advanceCount();
+    if (activeClock === "button") {
+      triggerButtonPress();
+    } else {
+      advanceCount();
+    }
   });
 
   resetCountBtn.addEventListener("click", () => {
@@ -357,8 +441,8 @@ function bindUI() {
   });
 }
 
-function loadMode(modeId, power = activePower) {
-  const key = assetKey(modeId, power);
+function loadMode(modeId, power = activePower, clock = activeClock) {
+  const key = assetKey(modeId, power, clock);
   if (currentModel) {
     scene.remove(currentModel);
     currentModel = null;
@@ -404,8 +488,9 @@ function attachModel(root) {
   currentModel = root;
   scene.add(root);
 
-  // Index individual LED dome meshes for live counter animation
+  // Index individual LED dome meshes & tactile button plunger for live interaction
   ledMeshes = {};
+  btnPlunger = null;
   root.traverse((obj) => {
     if (!obj.isMesh) return;
     if (obj.name.includes("LED_CLK_Dome")) ledMeshes.CLK = obj;
@@ -413,6 +498,10 @@ function attachModel(root) {
     if (obj.name.includes("LED_QC_Dome")) ledMeshes.QC = obj;
     if (obj.name.includes("LED_QB_Dome")) ledMeshes.QB = obj;
     if (obj.name.includes("LED_QA_Dome")) ledMeshes.QA = obj;
+    if (obj.name.includes("PushBtn_Plunger")) {
+      btnPlunger = obj;
+      btnRestY = obj.position.y;
+    }
   });
 
   applyStepVisibility();
@@ -441,7 +530,13 @@ function updateGuideUI() {
 
   stepCounter.textContent = activeStep === 6 ? "All 6 Steps" : `Step ${activeStep} of 6`;
   const stepData =
-    activeStep === 6 ? cfg.step6 : activeStep === 1 ? POWER_STEP1[activePower] : BASE_STEPS[activeStep];
+    activeStep === 6
+      ? cfg.step6
+      : activeStep === 1
+        ? POWER_STEP1[activePower]
+        : activeStep === 2
+          ? CLOCK_STEP2[activeClock]
+          : BASE_STEPS[activeStep];
   stepTitle.textContent = stepData.title;
   stepDesc.textContent = stepData.desc;
 
@@ -453,6 +548,14 @@ function updateGuideUI() {
       `<span class="hole-coord">${w.coord}</span>`;
     wiringList.appendChild(li);
   }
+}
+
+function triggerButtonPress() {
+  const mod = MODE_CONFIG[activeMode].modulus;
+  countVal = (countVal + 1) % mod;
+  clkPhase = true;
+  btnPressUntil = performance.now() + 190;
+  updateLedVisuals();
 }
 
 function advanceCount() {
@@ -509,15 +612,32 @@ function resize() {
 }
 
 function animate(nowMs) {
-  // 1 Hz counter heartbeat (~500 ms half-period clock LED blink, increment on rising edge)
+  // Tactile push-button plunger animation & momentary pulse LED flash
+  if (activeClock === "button") {
+    const pressed = nowMs < btnPressUntil;
+    if (btnPlunger) {
+      const targetY = pressed ? btnRestY - 0.0007 : btnRestY;
+      btnPlunger.position.y += (targetY - btnPlunger.position.y) * 0.35;
+    }
+    if (clkPhase !== pressed) {
+      clkPhase = pressed;
+      updateLedVisuals();
+    }
+  }
+
+  // 1 Hz counter heartbeat (or Auto mode in push-button view)
   if (isPlaying && nowMs - lastTickMs >= 500) {
     lastTickMs = nowMs;
-    clkPhase = !clkPhase;
-    if (clkPhase) {
-      const mod = MODE_CONFIG[activeMode].modulus;
-      countVal = (countVal + 1) % mod;
+    if (activeClock === "button") {
+      triggerButtonPress();
+    } else {
+      clkPhase = !clkPhase;
+      if (clkPhase) {
+        const mod = MODE_CONFIG[activeMode].modulus;
+        countVal = (countVal + 1) % mod;
+      }
+      updateLedVisuals();
     }
-    updateLedVisuals();
   }
 
   if (camAnim) {

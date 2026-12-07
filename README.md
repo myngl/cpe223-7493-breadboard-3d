@@ -6,9 +6,9 @@ Interactive 3D breadboard models and step-by-step wiring guide for **CPE 223 —
 
 ## Included 3D Models (`assets/*.glb`)
 
-Every counter configuration is exported in two power-supply variants — switchable live in the viewer:
-- **`*-mb102.glb`** *(default)* — Snap-on **MB-102 breadboard power supply module** (DC barrel jack + USB-A, latching switch, green PWR LED, both yellow shunt jumpers set to **`5V`**)
-- **`*.glb`** — Discrete **`LM7805`** 5V regulator + `0.1 µF` decoupling caps + rail bridges
+Every counter configuration is exported across **two power supplies** and **two clock sources** (20 `.glb` builds total), all switchable live in the viewer:
+- **Power:** **MB-102 breadboard power supply module** *(default, both yellow jumpers set to `5V`)* or discrete **`LM7805`** 5V regulator + `0.1 µF` decoupling caps.
+- **Clock:** **`NE555` ~1 Hz astable clock** *(default)* or **debounced 6×6mm tactile push-button** (`1 kΩ` pull-up + `0.1 µF` debounce cap + active-LOW red pulse LED — click the 3D button or press `Space` in the viewer!).
 
 | Mode | Count Range | Reset State | `R0(1)` Pin 2 (`31e`) | `R0(2)` Pin 3 (`32e`) | MB-102 Model |
 | --- | --- | --- | --- | --- | --- |

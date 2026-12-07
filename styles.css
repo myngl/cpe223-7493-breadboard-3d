@@ -116,6 +116,7 @@ body {
 
 .mode-btn,
 .pwr-btn,
+.clk-btn,
 .icon-btn,
 .dock-btn,
 .cam-btn,
@@ -135,6 +136,7 @@ body {
 
 .mode-btn:hover,
 .pwr-btn:hover,
+.clk-btn:hover,
 .icon-btn:hover,
 .dock-btn:hover,
 .cam-btn:hover,
@@ -145,6 +147,7 @@ body {
 
 .mode-btn.is-active,
 .pwr-btn.is-active,
+.clk-btn.is-active,
 .cam-btn.is-active,
 .step-pill.is-active {
   background: var(--accent-dim);

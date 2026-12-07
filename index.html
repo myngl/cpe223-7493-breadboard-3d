@@ -39,12 +39,16 @@
         </nav>
 
         <div class="top-actions">
+          <div class="power-switch" role="group" aria-label="Clock source">
+            <button class="clk-btn is-active" type="button" data-clock="555">NE555 1 Hz</button>
+            <button class="clk-btn" type="button" data-clock="button">Push-Button</button>
+          </div>
           <div class="power-switch" role="group" aria-label="Power supply">
-            <button class="pwr-btn is-active" type="button" data-power="mb102">MB-102 Module</button>
-            <button class="pwr-btn" type="button" data-power="lm7805">LM7805 + 9V</button>
+            <button class="pwr-btn is-active" type="button" data-power="mb102">MB-102</button>
+            <button class="pwr-btn" type="button" data-power="lm7805">LM7805</button>
           </div>
           <button class="icon-btn" id="toggleGuide" type="button" aria-expanded="true" aria-controls="guidePanel">
-            <span>Build Guide</span>
+            <span>Guide</span>
           </button>
         </div>
       </header>

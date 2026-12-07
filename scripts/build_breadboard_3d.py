@@ -1382,6 +1382,63 @@ def build_mb102_power_module(collection: bpy.types.Collection) -> None:
     finish_mesh_object("Step1_Power_MB102_LED_PWR_Dome", bm_led, [mat_pwr_led], collection)
 
 
+def build_tactile_button(col_left: int, col_right: int, collection: bpy.types.Collection) -> None:
+    """Build a realistic 6x6mm 4-pin tactile push-button straddling the center trench."""
+    xl, _ = hole_xy(col_left, "e")
+    xr, _ = hole_xy(col_right, "e")
+    cx = 0.5 * (xl + xr)
+    z_bot = Z_TOP + 0.0013
+    body_h = 0.0036
+    body_x = 0.0062
+    body_y = 0.0050  # >1.1 mm clearance from rows e/f vertical legs (zero QA z-fighting)
+
+    mat_body = make_material("Mat_Btn_Body", (0.075, 0.078, 0.085), roughness=0.45)
+    mat_top = make_material("Mat_Btn_MetalTop", (0.78, 0.80, 0.84), roughness=0.25, metallic=0.90)
+    mat_lead = make_material("Mat_Metal_Lead", (0.80, 0.82, 0.85), roughness=0.22, metallic=0.92)
+    mat_cap = make_material("Mat_Btn_Plunger", (0.10, 0.11, 0.12), roughness=0.28, coat=0.45)
+
+    # 1) Housing + metallic top cover + 4 gull-wing legs into (col_left/col_right, rows e/f)
+    bm = bmesh.new()
+    add_box(bm, Vector((cx, 0.0, z_bot + body_h * 0.5)), Vector((body_x, body_y, body_h)), mat_idx=0)
+    bm.normal_update()
+    for f in bm.faces:
+        if f.normal.z > 0.9:
+            f.material_index = 1
+
+    z_mid = z_bot + body_h * 0.38
+    for col in (col_left, col_right):
+        for row_name, sign in (("e", -1.0), ("f", 1.0)):
+            hx, hy = hole_xy(col, row_name)
+            y_body = sign * (body_y * 0.5)
+            pts = [
+                Vector((hx, y_body, z_mid)),
+                Vector((hx, hy, z_mid)),
+                Vector((hx, hy, Z_TOP + 0.0015)),
+                Vector((hx, hy, Z_TOP - 0.0002)),
+                Vector((hx, hy, Z_TOP - 0.0020)),
+            ]
+            widths = [0.0009, 0.0009, 0.0009, 0.00055, 0.00055]
+            add_bent_strip(bm, pts, widths, thickness=0.00032, side_axis=Vector((1.0, 0.0, 0.0)), mat_idx=2)
+
+    finish_mesh_object("Step2_Clock_PushBtn_Housing", bm, [mat_body, mat_top, mat_lead], collection)
+
+    # 2) Separate clickable round plunger cap (animated downward on press in Three.js!)
+    bm_cap = bmesh.new()
+    r = 0.00185
+    h = 0.0032
+    add_lathe_along_axis(
+        bm_cap,
+        origin=Vector((cx, 0.0, z_bot + body_h)),
+        axis=Vector((0.0, 0.0, 1.0)),
+        profile=[(0.0, r), (h - 0.0004, r), (h, r * 0.85)],
+        seg_mats=[0, 0],
+        segments=20,
+        cap_start_mat=0,
+        cap_end_mat=0,
+    )
+    finish_mesh_object("Step2_Clock_PushBtn_Plunger", bm_cap, [mat_cap], collection, smooth=True)
+
+
 # ---------------------------------------------------------------------------
 # Full Circuit Assembly for Any Experiment 1 Mod-N Mode
 # ---------------------------------------------------------------------------
@@ -1429,7 +1486,7 @@ def clear_scene() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def build_circuit_scene(mode_id: str, power_mode: str = "mb102") -> dict:
+def build_circuit_scene(mode_id: str, power_mode: str = "mb102", clock_mode: str = "555") -> dict:
     clear_scene()
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
@@ -1453,35 +1510,54 @@ def build_circuit_scene(mode_id: str, power_mode: str = "mb102") -> dict:
         build_jumper_wire("Step1_Power_RailBridge_5V",  (9, "bot_plus"),  (9, "top_plus"),   "red",   root_col, 0.0110)
         build_jumper_wire("Step1_Power_RailBridge_GND", (10, "bot_minus"), (10, "top_minus"), "black", root_col, 0.0135)
 
-    # Step 2: NE555 1 Hz Astable Clock Stage (Cols 15-24)
-    build_dip_ic("Step2_Clock_IC_NE555", start_col=16, pin_count=8, label1="NE555P", label2="1HZ CLK", collection=root_col)
-    build_ceramic_cap("Step2_Clock_Cap_Decouple_0u1", (15, "top_plus"), (15, "top_minus"), root_col)
-    build_jumper_wire("Step2_Clock_Wire_Pin1_GND",   (16, "a"), (16, "bot_minus"), "black", root_col, 0.0055)
-    build_jumper_wire("Step2_Clock_Wire_Pin4_5V",    (19, "a"), (20, "bot_plus"),  "red",   root_col, 0.0060)
-    build_jumper_wire("Step2_Clock_Wire_Pin8_5V",    (16, "j"), (16, "top_plus"),  "red",   root_col, 0.0060)
-    build_resistor("Step2_Clock_R_A_1k",  (17, "top_plus"), (17, "i"), ("brown", "black", "red", "gold"), root_col)
-    build_resistor("Step2_Clock_R_B_68k", (17, "h"), (21, "h"), ("blue", "grey", "orange", "gold"), root_col)
-    build_ceramic_cap("Step2_Clock_Cap_Ctrl_0u01", (19, "i"), (20, "i"), root_col, color=(0.82, 0.44, 0.14))
-    build_jumper_wire("Step2_Clock_Wire_Ctrl_GND",   (20, "j"), (20, "top_minus"), "black", root_col, 0.0052)
-    build_electrolytic_cap("Step2_Clock_Cap_Timing_10uF", (21, "i"), (22, "i"), root_col)
-    build_jumper_wire("Step2_Clock_Wire_Timing_GND", (22, "j"), (22, "top_minus"), "black", root_col, 0.0052)
-    build_jumper_wire("Step2_Clock_Wire_Thresh_Node", (18, "g"), (21, "g"), "yellow", root_col, 0.0058)
-    build_jumper_wire("Step2_Clock_Wire_Trench_Trig", (21, "f"), (21, "d"), "yellow", root_col, 0.0055)
-    build_jumper_wire("Step2_Clock_Wire_Trig_Pin2",   (21, "c"), (17, "c"), "yellow", root_col, 0.0062)
-    # 1 Hz Red Heartbeat LED + 330 ohm resistor
-    build_resistor("Step2_Clock_R_LED_330", (18, "b"), (22, "b"), ("orange", "orange", "brown", "gold"), root_col)
-    build_led(
-        "Step2_Clock_LED_CLK",
-        (22, "c"),
-        (23, "c"),
-        dome_color=(0.90, 0.10, 0.10),
-        emit_color=(1.0, 0.18, 0.12),
-        default_on=True,
-        collection=root_col,
-    )
-    build_jumper_wire("Step2_Clock_Wire_LED_GND", (23, "a"), (23, "bot_minus"), "black", root_col, 0.0055)
-    # Clock Output wire from NE555 Pin 3 -> IC 7493 Pin 14 (CKA)
-    build_jumper_wire("Step2_Clock_Wire_OUT_to_CKA", (18, "d"), (30, "g"), "cyan", root_col, 0.0155)
+    # Step 2: Clock Stage (Cols 15-24) — either NE555 1 Hz astable OR debounced Tactile Push-Button
+    if clock_mode == "button":
+        build_tactile_button(col_left=18, col_right=20, collection=root_col)
+        build_resistor("Step2_Clock_R_Pullup_1k", (18, "top_plus"), (18, "i"), ("brown", "black", "red", "gold"), root_col)
+        build_ceramic_cap("Step2_Clock_Cap_Debounce_0u1", (18, "h"), (20, "h"), root_col)
+        build_jumper_wire("Step2_Clock_Wire_Btn_GND", (20, "a"), (20, "bot_minus"), "black", root_col, 0.0055)
+        # Active-LOW Red Pulse LED: +5V (23+) -> Anode (23c) -> Cathode (22c) -> 330R (22b->18b) -> Switch Node (18)
+        build_resistor("Step2_Clock_R_LED_330", (18, "b"), (22, "b"), ("orange", "orange", "brown", "gold"), root_col)
+        build_led(
+            "Step2_Clock_LED_CLK",
+            (23, "c"),
+            (22, "c"),
+            dome_color=(0.90, 0.10, 0.10),
+            emit_color=(1.0, 0.18, 0.12),
+            default_on=False,
+            collection=root_col,
+        )
+        build_jumper_wire("Step2_Clock_Wire_LED_5V", (23, "a"), (23, "bot_plus"), "red", root_col, 0.0055)
+        build_jumper_wire("Step2_Clock_Wire_Btn_to_CKA", (18, "g"), (30, "g"), "cyan", root_col, 0.0145)
+    else:
+        build_dip_ic("Step2_Clock_IC_NE555", start_col=16, pin_count=8, label1="NE555P", label2="1HZ CLK", collection=root_col)
+        build_ceramic_cap("Step2_Clock_Cap_Decouple_0u1", (15, "top_plus"), (15, "top_minus"), root_col)
+        build_jumper_wire("Step2_Clock_Wire_Pin1_GND",   (16, "a"), (16, "bot_minus"), "black", root_col, 0.0055)
+        build_jumper_wire("Step2_Clock_Wire_Pin4_5V",    (19, "a"), (20, "bot_plus"),  "red",   root_col, 0.0060)
+        build_jumper_wire("Step2_Clock_Wire_Pin8_5V",    (16, "j"), (16, "top_plus"),  "red",   root_col, 0.0060)
+        build_resistor("Step2_Clock_R_A_1k",  (17, "top_plus"), (17, "i"), ("brown", "black", "red", "gold"), root_col)
+        build_resistor("Step2_Clock_R_B_68k", (17, "h"), (21, "h"), ("blue", "grey", "orange", "gold"), root_col)
+        build_ceramic_cap("Step2_Clock_Cap_Ctrl_0u01", (19, "i"), (20, "i"), root_col, color=(0.82, 0.44, 0.14))
+        build_jumper_wire("Step2_Clock_Wire_Ctrl_GND",   (20, "j"), (20, "top_minus"), "black", root_col, 0.0052)
+        build_electrolytic_cap("Step2_Clock_Cap_Timing_10uF", (21, "i"), (22, "i"), root_col)
+        build_jumper_wire("Step2_Clock_Wire_Timing_GND", (22, "j"), (22, "top_minus"), "black", root_col, 0.0052)
+        build_jumper_wire("Step2_Clock_Wire_Thresh_Node", (18, "g"), (21, "g"), "yellow", root_col, 0.0058)
+        build_jumper_wire("Step2_Clock_Wire_Trench_Trig", (21, "f"), (21, "d"), "yellow", root_col, 0.0055)
+        build_jumper_wire("Step2_Clock_Wire_Trig_Pin2",   (21, "c"), (17, "c"), "yellow", root_col, 0.0062)
+        # 1 Hz Red Heartbeat LED + 330 ohm resistor
+        build_resistor("Step2_Clock_R_LED_330", (18, "b"), (22, "b"), ("orange", "orange", "brown", "gold"), root_col)
+        build_led(
+            "Step2_Clock_LED_CLK",
+            (22, "c"),
+            (23, "c"),
+            dome_color=(0.90, 0.10, 0.10),
+            emit_color=(1.0, 0.18, 0.12),
+            default_on=True,
+            collection=root_col,
+        )
+        build_jumper_wire("Step2_Clock_Wire_LED_GND", (23, "a"), (23, "bot_minus"), "black", root_col, 0.0055)
+        # Clock Output wire from NE555 Pin 3 -> IC 7493 Pin 14 (CKA)
+        build_jumper_wire("Step2_Clock_Wire_OUT_to_CKA", (18, "d"), (30, "g"), "cyan", root_col, 0.0155)
 
     # Step 3: IC 7493 Counter Stage (Cols 30-36) — Pin 5 = VCC, Pin 10 = GND!
     build_dip_ic("Step3_IC7493_Chip", start_col=30, pin_count=14, label1="SN74LS93N", label2="4BIT CTR", collection=root_col)
@@ -1540,8 +1616,9 @@ def build_circuit_scene(mode_id: str, power_mode: str = "mb102") -> dict:
 
     # Export GLB
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    suffix = "-mb102" if power_mode == "mb102" else ""
-    out_stem = f"{mode_id}{suffix}"
+    p_suf = "-mb102" if power_mode == "mb102" else ""
+    c_suf = "-btn" if clock_mode == "button" else ""
+    out_stem = f"{mode_id}{p_suf}{c_suf}"
     glb_path = ASSETS_DIR / f"{out_stem}.glb"
     bpy.ops.export_scene.gltf(
         filepath=str(glb_path),
@@ -1553,7 +1630,7 @@ def build_circuit_scene(mode_id: str, power_mode: str = "mb102") -> dict:
         export_materials="EXPORT",
     )
 
-    # Save .blend for Mod-10 BCD (both power modes) for Blender Asset QA
+    # Save .blend for Mod-10 BCD (for Blender Asset QA across variants)
     if mode_id == "exp1-mod10-bcd":
         BLEND_DIR.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_DIR / f"{out_stem}.blend"))
@@ -1572,8 +1649,9 @@ def build_circuit_scene(mode_id: str, power_mode: str = "mb102") -> dict:
 def main() -> None:
     results = []
     for power_mode in ("mb102", "lm7805"):
-        for mode_id in MODES:
-            results.append(build_circuit_scene(mode_id, power_mode=power_mode))
+        for clock_mode in ("555", "button"):
+            for mode_id in MODES:
+                results.append(build_circuit_scene(mode_id, power_mode=power_mode, clock_mode=clock_mode))
     print("BUILD_SUMMARY_JSON:", json.dumps(results))
 
 
