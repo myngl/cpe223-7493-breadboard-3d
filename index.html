@@ -38,9 +38,15 @@
           <button class="mode-btn" type="button" data-mode="exp1-mod12">Mod-12</button>
         </nav>
 
-        <button class="icon-btn" id="toggleGuide" type="button" aria-expanded="true" aria-controls="guidePanel">
-          <span>Build Guide</span>
-        </button>
+        <div class="top-actions">
+          <div class="power-switch" role="group" aria-label="Power supply">
+            <button class="pwr-btn is-active" type="button" data-power="mb102">MB-102 Module</button>
+            <button class="pwr-btn" type="button" data-power="lm7805">LM7805 + 9V</button>
+          </div>
+          <button class="icon-btn" id="toggleGuide" type="button" aria-expanded="true" aria-controls="guidePanel">
+            <span>Build Guide</span>
+          </button>
+        </div>
       </header>
 
       <!-- Loading Indicator -->

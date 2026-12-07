@@ -6,13 +6,17 @@ Interactive 3D breadboard models and step-by-step wiring guide for **CPE 223 —
 
 ## Included 3D Models (`assets/*.glb`)
 
-| Mode | Count Range | Reset State | `R0(1)` Pin 2 (`31e`) | `R0(2)` Pin 3 (`32e`) | File |
+Every counter configuration is exported in two power-supply variants — switchable live in the viewer:
+- **`*-mb102.glb`** *(default)* — Snap-on **MB-102 breadboard power supply module** (DC barrel jack + USB-A, latching switch, green PWR LED, both yellow shunt jumpers set to **`5V`**)
+- **`*.glb`** — Discrete **`LM7805`** 5V regulator + `0.1 µF` decoupling caps + rail bridges
+
+| Mode | Count Range | Reset State | `R0(1)` Pin 2 (`31e`) | `R0(2)` Pin 3 (`32e`) | MB-102 Model |
 | --- | --- | --- | --- | --- | --- |
-| **Mod-16 Binary** | `0–15` (`0000`–`1111`) | None | `GND` (`30-`) | `GND` (`33-`) | `assets/exp1-mod16-binary.glb` |
-| **Mod-10 BCD** | `0–9` (`0000`–`1001`) | `1010` (`10`) | `QB` Pin 9 (`35g`) | `QD` Pin 11 (`33g`) | `assets/exp1-mod10-bcd.glb` |
-| **Mod-6** | `0–5` (`0000`–`0101`) | `0110` (`6`) | `QB` Pin 9 (`35g`) | `QC` Pin 8 (`36g`) | `assets/exp1-mod6.glb` |
-| **Mod-8** | `0–7` (`0000`–`0111`) | `1000` (`8`) | Tied to `R0(2)` (`31b→32b`) | `QD` Pin 11 (`33g`) | `assets/exp1-mod8.glb` |
-| **Mod-12** | `0–11` (`0000`–`1011`) | `1100` (`12`) | `QC` Pin 8 (`36g`) | `QD` Pin 11 (`33g`) | `assets/exp1-mod12.glb` |
+| **Mod-16 Binary** | `0–15` (`0000`–`1111`) | None | `GND` (`30-`) | `GND` (`33-`) | `assets/exp1-mod16-binary-mb102.glb` |
+| **Mod-10 BCD** | `0–9` (`0000`–`1001`) | `1010` (`10`) | `QB` Pin 9 (`35g`) | `QD` Pin 11 (`33g`) | `assets/exp1-mod10-bcd-mb102.glb` |
+| **Mod-6** | `0–5` (`0000`–`0101`) | `0110` (`6`) | `QB` Pin 9 (`35g`) | `QC` Pin 8 (`36g`) | `assets/exp1-mod6-mb102.glb` |
+| **Mod-8** | `0–7` (`0000`–`0111`) | `1000` (`8`) | Tied to `R0(2)` (`31b→32b`) | `QD` Pin 11 (`33g`) | `assets/exp1-mod8-mb102.glb` |
+| **Mod-12** | `0–11` (`0000`–`1011`) | `1100` (`12`) | `QC` Pin 8 (`36g`) | `QD` Pin 11 (`33g`) | `assets/exp1-mod12-mb102.glb` |
 
 ## Bill of Materials
 

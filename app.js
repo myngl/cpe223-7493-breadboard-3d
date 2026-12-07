@@ -81,10 +81,20 @@ const MODE_CONFIG = {
   },
 };
 
-const BASE_STEPS = {
-  1: {
-    title: "Step 1 · 5V Power Supply & Rail Bridges",
-    desc: "Build regulated +5V with LM7805 + 9V battery clip, or plug an MB-102 5V module directly onto the top/bottom power rails.",
+const POWER_STEP1 = {
+  mb102: {
+    title: "Step 1 · MB-102 Breadboard Power Supply (Both Jumpers = 5V)",
+    desc: "Snap the MB-102 power supply module straight onto the left end of the breadboard (cols 2–6). Verify BOTH yellow shunt jumpers are on 5V (not 3.3V) and align + / - with the red / blue rails.",
+    wires: [
+      { label: "MB-102 Rail Header Pins", coord: "Cols 2–3 & 5–6 (+ / -)", color: "#1c1f24" },
+      { label: "Top & Bottom Yellow Jumpers", coord: "Set BOTH to 5V", color: "#eab308" },
+      { label: "Input Power (DC Jack or USB)", coord: "7–12V DC barrel / 5V USB", color: "#d61c1c" },
+      { label: "White Pushbutton Switch", coord: "Press ON (Green LED lit)", color: "#3ddc84" },
+    ],
+  },
+  lm7805: {
+    title: "Step 1 · LM7805 5V Regulator & Rail Bridges",
+    desc: "Build regulated +5V with LM7805 + 9V battery clip and bridge the bottom and top power rails at cols 9–10.",
     wires: [
       { label: "LM7805 (IN / GND / OUT)", coord: "3e / 4e / 5e", color: "#2d323b" },
       { label: "0.1 µF (104) C_in & C_out", coord: "3d–4d & 4b–5b", color: "#e09f29" },
@@ -93,6 +103,10 @@ const BASE_STEPS = {
       { label: "Rail Bridges (+5V & GND)", coord: "9(+) & 10(-)", color: "#d61c1c" },
     ],
   },
+};
+
+const BASE_STEPS = {
+  1: POWER_STEP1.mb102,
   2: {
     title: "Step 2 · NE555 ~1 Hz Astable Clock",
     desc: "DIP-8 straddles the center trench (notch LEFT at col 16). R_A=1kΩ, R_B=68kΩ, C=10µF gives f ≈ 1.05 Hz.",
@@ -178,7 +192,12 @@ let camera;
 let renderer;
 let controls;
 let activeMode = "exp1-mod10-bcd";
+let activePower = "mb102";
 let activeStep = 6;
+
+function assetKey(modeId = activeMode, power = activePower) {
+  return power === "mb102" ? `${modeId}-mb102` : modeId;
+}
 let currentModel = null;
 let ledMeshes = {};
 let isPlaying = true;
@@ -275,7 +294,20 @@ function bindUI() {
       }
       updateGuideUI();
       updateLedVisuals();
-      loadMode(activeMode);
+      loadMode(activeMode, activePower);
+    });
+  }
+
+  for (const btn of document.querySelectorAll(".pwr-btn")) {
+    btn.addEventListener("click", () => {
+      const p = btn.dataset.power;
+      if (p === activePower) return;
+      activePower = p;
+      for (const b of document.querySelectorAll(".pwr-btn")) {
+        b.classList.toggle("is-active", b === btn);
+      }
+      updateGuideUI();
+      loadMode(activeMode, activePower);
     });
   }
 
@@ -325,14 +357,15 @@ function bindUI() {
   });
 }
 
-function loadMode(modeId) {
+function loadMode(modeId, power = activePower) {
+  const key = assetKey(modeId, power);
   if (currentModel) {
     scene.remove(currentModel);
     currentModel = null;
   }
 
-  if (modelCache.has(modeId)) {
-    attachModel(modelCache.get(modeId));
+  if (modelCache.has(key)) {
+    attachModel(modelCache.get(key));
     return;
   }
 
@@ -340,7 +373,7 @@ function loadMode(modeId) {
   loadingLabel.textContent = `Loading ${MODE_CONFIG[modeId].badge}…`;
 
   loader.load(
-    `./assets/${modeId}.glb`,
+    `./assets/${key}.glb`,
     (gltf) => {
       const root = gltf.scene;
       root.traverse((obj) => {
@@ -348,19 +381,19 @@ function loadMode(modeId) {
         obj.castShadow = true;
         obj.receiveShadow = true;
       });
-      modelCache.set(modeId, root);
-      if (modeId === activeMode) {
+      modelCache.set(key, root);
+      if (key === assetKey()) {
         attachModel(root);
       }
     },
     (evt) => {
-      if (!evt.total || modeId !== activeMode) return;
+      if (!evt.total || key !== assetKey()) return;
       const pct = Math.min(100, Math.round((evt.loaded / evt.total) * 100));
       loadingLabel.textContent = `Loading model ${pct}%`;
     },
     (err) => {
       console.error("Failed to load GLB:", err);
-      if (modeId !== activeMode) return;
+      if (key !== assetKey()) return;
       loadingState.classList.add("is-error");
       loadingLabel.textContent = "Failed to load 3D model";
     },
@@ -399,14 +432,16 @@ function applyStepVisibility() {
 
 function updateGuideUI() {
   const cfg = MODE_CONFIG[activeMode];
+  const key = assetKey();
   modeBadge.textContent = cfg.badge;
   modeTitle.textContent = cfg.title;
   modeSummary.textContent = cfg.summary;
-  downloadGlb.href = `./assets/${activeMode}.glb`;
-  downloadGlb.setAttribute("download", `${activeMode}.glb`);
+  downloadGlb.href = `./assets/${key}.glb`;
+  downloadGlb.setAttribute("download", `${key}.glb`);
 
   stepCounter.textContent = activeStep === 6 ? "All 6 Steps" : `Step ${activeStep} of 6`;
-  const stepData = activeStep === 6 ? cfg.step6 : BASE_STEPS[activeStep];
+  const stepData =
+    activeStep === 6 ? cfg.step6 : activeStep === 1 ? POWER_STEP1[activePower] : BASE_STEPS[activeStep];
   stepTitle.textContent = stepData.title;
   stepDesc.textContent = stepData.desc;
 

@@ -98,7 +98,24 @@ body {
   padding: 5px;
 }
 
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.power-switch {
+  display: flex;
+  gap: 4px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(14px);
+  border-radius: var(--radius);
+  padding: 5px;
+}
+
 .mode-btn,
+.pwr-btn,
 .icon-btn,
 .dock-btn,
 .cam-btn,
@@ -117,6 +134,7 @@ body {
 }
 
 .mode-btn:hover,
+.pwr-btn:hover,
 .icon-btn:hover,
 .dock-btn:hover,
 .cam-btn:hover,
@@ -126,6 +144,7 @@ body {
 }
 
 .mode-btn.is-active,
+.pwr-btn.is-active,
 .cam-btn.is-active,
 .step-pill.is-active {
   background: var(--accent-dim);

@@ -1182,6 +1182,206 @@ def build_power_leads_9v(collection: bpy.types.Collection) -> None:
     finish_mesh_object("Step1_Power_9V_InputHeader", bm, [mat_red, mat_blk, mat_pin, mat_hdr], collection, smooth=True)
 
 
+def generate_mb102_pcb_texture() -> bpy.types.Image:
+    """Generate crisp matte-black MB-102 power supply module top silkscreen texture."""
+    W, H = 640, 1024
+    img = np.ones((H, W, 4), dtype=np.float32)
+    img[:, :, 0:3] = (0.075, 0.080, 0.090)
+    img[:, :, 3] = 1.0
+    # Crisp white perimeter silkscreen border
+    silk = (0.88, 0.90, 0.92)
+    img[14:20, 14:W - 14, 0:3] = silk
+    img[H - 20:H - 14, 14:W - 14, 0:3] = silk
+    img[14:H - 14, 14:20, 0:3] = silk
+    img[14:H - 14, W - 20:W - 14, 0:3] = silk
+
+    # Silkscreen markings matching real MB-102 module
+    draw_text(img, "MB102", int(W * 0.78), int(H * 0.56), 4, silk)
+    draw_text(img, "POWER", int(W * 0.78), int(H * 0.51), 3, (0.70, 0.74, 0.80))
+    draw_text(img, "PWR", int(W * 0.84), int(H * 0.44), 3, (0.35, 0.92, 0.50))
+
+    # Top & Bottom jumper labels: 5V | OFF | 3.3V
+    for y_frac in (0.94, 0.06):
+        py = int(H * y_frac)
+        draw_text(img, "5V", int(W * 0.62), py, 3, (0.98, 0.84, 0.18))
+        draw_text(img, "OFF", int(W * 0.76), py, 2, silk)
+        draw_text(img, "3V3", int(W * 0.90), py, 2, silk)
+
+    # Polarity markers along right edge near rail headers
+    draw_text(img, "+", int(W * 0.92), int(H * 0.86), 4, (0.92, 0.25, 0.25))
+    draw_text(img, "-", int(W * 0.92), int(H * 0.78), 4, (0.30, 0.58, 0.98))
+    draw_text(img, "+", int(W * 0.92), int(H * 0.22), 4, (0.92, 0.25, 0.25))
+    draw_text(img, "-", int(W * 0.92), int(H * 0.14), 4, (0.30, 0.58, 0.98))
+    return make_packed_image("MB102_PowerPCB_Top", img)
+
+
+def build_mb102_power_module(collection: bpy.types.Collection) -> None:
+    """Build a realistic snap-on MB-102 breadboard power supply module (both jumpers on 5V)."""
+    x0, x1 = -0.0885, -0.0565   # 32.0 mm long along X (overhangs left edge, ends at col 10)
+    y0, y1 = -0.0264,  0.0264   # 52.8 mm wide along Y
+    cx = 0.5 * (x0 + x1)
+    pcb_len = x1 - x0
+    pcb_wid = y1 - y0
+    z_bot = Z_TOP + 0.0054
+    pcb_h = 0.0016
+    z_top = z_bot + pcb_h
+
+    mat_pcb = make_material("Mat_MB102_PCB", (0.075, 0.080, 0.090), roughness=0.42)
+    pcb_tex = generate_mb102_pcb_texture()
+    mat_pcb_top = make_material("Mat_MB102_PCBTop", (1.0, 1.0, 1.0), roughness=0.38, image=pcb_tex, unique=True)
+    mat_blk = make_material("Mat_MB102_Plastic", (0.065, 0.068, 0.074), roughness=0.44)
+    mat_wht = make_material("Mat_MB102_WhiteCap", (0.92, 0.93, 0.94), roughness=0.30, coat=0.25)
+    mat_yel = make_material("Mat_MB102_YellowShunt", (0.96, 0.78, 0.06), roughness=0.32, coat=0.30)
+    mat_usb = make_material("Mat_MB102_Steel", (0.82, 0.84, 0.87), roughness=0.22, metallic=0.94)
+    mat_gold = make_material("Mat_MB102_GoldPin", (0.88, 0.72, 0.24), roughness=0.24, metallic=0.92)
+    mat_lead = make_material("Mat_Metal_Lead", (0.80, 0.82, 0.85), roughness=0.22, metallic=0.92)
+    mat_cap_can = make_material("Mat_MB102_CapCan", (0.07, 0.075, 0.085), roughness=0.32, coat=0.3)
+    mat_pwr_led = make_material(
+        "Mat_MB102_PWR_LED",
+        (0.14, 0.90, 0.34),
+        roughness=0.16,
+        coat=0.7,
+        emission=(0.18, 1.0, 0.38),
+        emission_strength=2.6,
+        unique=True,
+    )
+
+    # 1) Matte black PCB board with UV-mapped top silkscreen
+    bm_pcb = bmesh.new()
+    add_box(bm_pcb, Vector((cx, 0.0, z_bot + pcb_h * 0.5)), Vector((pcb_len, pcb_wid, pcb_h)), mat_idx=0)
+    bm_pcb.normal_update()
+    uv_layer = bm_pcb.loops.layers.uv.verify()
+    for f in bm_pcb.faces:
+        if f.normal.z > 0.9:
+            f.material_index = 1
+            for lp in f.loops:
+                u = (lp.vert.co.x - x0) / pcb_len
+                v = (lp.vert.co.y - y0) / pcb_wid
+                lp[uv_layer].uv = (u, v)
+        else:
+            n = f.normal
+            ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+            for lp in f.loops:
+                co = lp.vert.co
+                if az >= ax and az >= ay:
+                    lp[uv_layer].uv = (co.x * 25.0, co.y * 25.0)
+                elif ax >= ay:
+                    lp[uv_layer].uv = (co.y * 25.0, co.z * 25.0)
+                else:
+                    lp[uv_layer].uv = (co.x * 25.0, co.z * 25.0)
+    finish_mesh_object("Step1_Power_MB102_PCB", bm_pcb, [mat_pcb, mat_pcb_top], collection, auto_uv=False)
+
+    # 2) Underside 4x (2x2) breadboard rail header pins plugging into cols 2,3 and 5,6 top & bottom rails
+    bm_hdr = bmesh.new()
+    shroud_h = 0.0025
+    for rail_pair in (("top_plus", "top_minus"), ("bot_plus", "bot_minus")):
+        y_a = ROW_Y[rail_pair[0]]
+        y_b = ROW_Y[rail_pair[1]]
+        ym = 0.5 * (y_a + y_b)
+        for col_pair in ((2, 3), (5, 6)):
+            xa, _ = hole_xy(col_pair[0], rail_pair[0])
+            xb, _ = hole_xy(col_pair[1], rail_pair[0])
+            xm = 0.5 * (xa + xb)
+            # Plastic header base flush against PCB underside
+            add_box(bm_hdr, Vector((xm, ym, z_bot - shroud_h * 0.5)), Vector((0.0050, 0.0050, shroud_h)), mat_idx=0)
+            # 4 metallic pins descending cleanly into the breadboard power-rail holes
+            for px in (xa, xb):
+                for py in (y_a, y_b):
+                    z_p0 = Z_TOP - 0.0020
+                    z_p1 = z_bot - shroud_h
+                    add_box(bm_hdr, Vector((px, py, 0.5 * (z_p0 + z_p1))), Vector((0.00062, 0.00062, z_p1 - z_p0)), mat_idx=1)
+    finish_mesh_object("Step1_Power_MB102_RailPins", bm_hdr, [mat_blk, mat_lead], collection)
+
+    # 3) DC Barrel Power Jack (top-left, facing -X)
+    bm_dc = bmesh.new()
+    dc_x, dc_y = x0 + 0.0072, 0.0115
+    dc_l, dc_w, dc_h = 0.0140, 0.0090, 0.0108
+    add_box(bm_dc, Vector((dc_x, dc_y, z_top + dc_h * 0.5)), Vector((dc_l, dc_w, dc_h)), mat_idx=0)
+    # Recessed cylindrical barrel ring on -X face (1.2 mm proud ring + center pin)
+    add_cylinder(
+        bm_dc,
+        Vector((x0 - 0.0014, dc_y, z_top + dc_h * 0.52)),
+        Vector((x0 + 0.0002, dc_y, z_top + dc_h * 0.52)),
+        radius=0.0033,
+        segments=18,
+        mat_idx=0,
+    )
+    add_cylinder(
+        bm_dc,
+        Vector((x0 - 0.0026, dc_y, z_top + dc_h * 0.52)),
+        Vector((x0 - 0.0014, dc_y, z_top + dc_h * 0.52)),
+        radius=0.0009,
+        segments=12,
+        mat_idx=1,
+    )
+    finish_mesh_object("Step1_Power_MB102_DCJack", bm_dc, [mat_blk, mat_usb], collection, smooth=False)
+
+    # 4) USB Type-A Port (bottom-left, facing -X)
+    bm_usb = bmesh.new()
+    usb_x, usb_y = x0 + 0.0072, -0.0095
+    usb_l, usb_w, usb_h = 0.0138, 0.0132, 0.0062
+    add_box(bm_usb, Vector((usb_x, usb_y, z_top + usb_h * 0.5)), Vector((usb_l, usb_w, usb_h)), mat_idx=0)
+    # Dark interior recess plug flush on -X front (>1.2 mm deep to avoid QA eps)
+    add_box(bm_usb, Vector((x0 - 0.0006, usb_y, z_top + usb_h * 0.5)), Vector((0.0012, usb_w - 0.0024, usb_h - 0.0022)), mat_idx=1)
+    finish_mesh_object("Step1_Power_MB102_USB", bm_usb, [mat_usb, mat_wht], collection)
+
+    # 5) White Latching Power Pushbutton Switch (center-left)
+    bm_sw = bmesh.new()
+    sw_x, sw_y = x0 + 0.0195, 0.0010
+    sw_bh = 0.0052
+    sw_ch = 0.0030
+    add_box(bm_sw, Vector((sw_x, sw_y, z_top + sw_bh * 0.5)), Vector((0.0080, 0.0080, sw_bh)), mat_idx=0)
+    add_box(bm_sw, Vector((sw_x, sw_y, z_top + sw_bh + sw_ch * 0.5)), Vector((0.0054, 0.0054, sw_ch)), mat_idx=1)
+    finish_mesh_object("Step1_Power_MB102_PowerSwitch", bm_sw, [mat_blk, mat_wht], collection)
+
+    # 6) Two Yellow 5V/OFF/3.3V Shunt Jumper Blocks (BOTH explicitly placed on the 5V side!)
+    bm_jmp = bmesh.new()
+    jx_center = x1 - 0.0076
+    base_h = 0.0024
+    pin_h = 0.0058
+    for jy in (0.0192, -0.0192):
+        # 3x2 black pin header base flush on PCB
+        add_box(bm_jmp, Vector((jx_center, jy, z_top + base_h * 0.5)), Vector((0.0076, 0.0050, base_h)), mat_idx=0)
+        # Exposed right-side (3.3V) gold pins (x = jx_center + PITCH)
+        for dy in (-0.00127, 0.00127):
+            px = jx_center + PITCH
+            add_box(bm_jmp, Vector((px, jy + dy, z_top + base_h + pin_h * 0.5)), Vector((0.00062, 0.00062, pin_h)), mat_idx=1)
+        # Bright yellow shunt cap seated cleanly over left+center (5V + COM) pins!
+        sh_x = jx_center - 0.5 * PITCH
+        sh_h = 0.0054
+        add_box(bm_jmp, Vector((sh_x, jy, z_top + base_h + sh_h * 0.5)), Vector((0.0050, 0.0046, sh_h)), mat_idx=2)
+    finish_mesh_object("Step1_Power_MB102_5V_Jumpers", bm_jmp, [mat_blk, mat_gold, mat_yel], collection)
+
+    # 7) On-board AMS1117 regulators + 2x 47uF black electrolytic caps
+    bm_hw = bmesh.new()
+    for ry in (0.0095, -0.0095):
+        rx = x1 - 0.0072
+        # SOT-223 regulator body + silver heatsink tab
+        add_box(bm_hw, Vector((rx, ry, z_top + 0.0009)), Vector((0.0036, 0.0064, 0.0018)), mat_idx=0)
+        add_box(bm_hw, Vector((rx + 0.0024, ry, z_top + 0.0007)), Vector((0.0012, 0.0032, 0.0014)), mat_idx=1)
+    # 2x black 47 uF filter capacitors (continuous lathe cans flush on PCB)
+    for cy_cap in (0.0205, -0.0205):
+        cx_cap = x0 + 0.0172
+        cap_h = 0.0062
+        cap_r = 0.0023
+        add_lathe_along_axis(
+            bm_hw,
+            origin=Vector((cx_cap, cy_cap, z_top)),
+            axis=Vector((0.0, 0.0, 1.0)),
+            profile=[(0.0, cap_r * 0.94), (0.0003, cap_r), (cap_h - 0.0004, cap_r), (cap_h, cap_r * 0.88)],
+            seg_mats=[2, 2, 2],
+            segments=18,
+            cap_start_mat=2,
+            cap_end_mat=1,
+        )
+    finish_mesh_object("Step1_Power_MB102_Regulators", bm_hw, [mat_blk, mat_usb, mat_cap_can], collection, smooth=True)
+
+    # 8) Glowing green SMD Power Indicator LED
+    bm_led = bmesh.new()
+    add_box(bm_led, Vector((x1 - 0.0055, 0.0010, z_top + 0.00075)), Vector((0.0026, 0.0016, 0.0015)), mat_idx=0)
+    finish_mesh_object("Step1_Power_MB102_LED_PWR_Dome", bm_led, [mat_pwr_led], collection)
+
+
 # ---------------------------------------------------------------------------
 # Full Circuit Assembly for Any Experiment 1 Mod-N Mode
 # ---------------------------------------------------------------------------
@@ -1229,7 +1429,7 @@ def clear_scene() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def build_circuit_scene(mode_id: str) -> dict:
+def build_circuit_scene(mode_id: str, power_mode: str = "mb102") -> dict:
     clear_scene()
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
@@ -1240,15 +1440,18 @@ def build_circuit_scene(mode_id: str) -> dict:
     bb_tex = generate_breadboard_top_texture()
     build_breadboard(root_col, bb_tex)
 
-    # Step 1: Power Supply Stage (Cols 2-10)
-    build_lm7805("Step1_Power_LM7805", col_in=3, row="e", collection=root_col)
-    build_power_leads_9v(root_col)
-    build_ceramic_cap("Step1_Power_Cap_In_0u1",  (3, "d"), (4, "d"), root_col)
-    build_ceramic_cap("Step1_Power_Cap_Out_0u1", (4, "b"), (5, "b"), root_col)
-    build_jumper_wire("Step1_Power_Wire_7805_GND",  (4, "a"), (4, "bot_minus"), "black", root_col, 0.0055)
-    build_jumper_wire("Step1_Power_Wire_7805_5V",   (5, "a"), (5, "bot_plus"),  "red",   root_col, 0.0055)
-    build_jumper_wire("Step1_Power_RailBridge_5V",  (9, "bot_plus"),  (9, "top_plus"),   "red",   root_col, 0.0110)
-    build_jumper_wire("Step1_Power_RailBridge_GND", (10, "bot_minus"), (10, "top_minus"), "black", root_col, 0.0135)
+    # Step 1: Power Supply Stage — either snap-on MB-102 power module OR LM7805 regulator
+    if power_mode == "mb102":
+        build_mb102_power_module(root_col)
+    else:
+        build_lm7805("Step1_Power_LM7805", col_in=3, row="e", collection=root_col)
+        build_power_leads_9v(root_col)
+        build_ceramic_cap("Step1_Power_Cap_In_0u1",  (3, "d"), (4, "d"), root_col)
+        build_ceramic_cap("Step1_Power_Cap_Out_0u1", (4, "b"), (5, "b"), root_col)
+        build_jumper_wire("Step1_Power_Wire_7805_GND",  (4, "a"), (4, "bot_minus"), "black", root_col, 0.0055)
+        build_jumper_wire("Step1_Power_Wire_7805_5V",   (5, "a"), (5, "bot_plus"),  "red",   root_col, 0.0055)
+        build_jumper_wire("Step1_Power_RailBridge_5V",  (9, "bot_plus"),  (9, "top_plus"),   "red",   root_col, 0.0110)
+        build_jumper_wire("Step1_Power_RailBridge_GND", (10, "bot_minus"), (10, "top_minus"), "black", root_col, 0.0135)
 
     # Step 2: NE555 1 Hz Astable Clock Stage (Cols 15-24)
     build_dip_ic("Step2_Clock_IC_NE555", start_col=16, pin_count=8, label1="NE555P", label2="1HZ CLK", collection=root_col)
@@ -1337,7 +1540,9 @@ def build_circuit_scene(mode_id: str) -> dict:
 
     # Export GLB
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    glb_path = ASSETS_DIR / f"{mode_id}.glb"
+    suffix = "-mb102" if power_mode == "mb102" else ""
+    out_stem = f"{mode_id}{suffix}"
+    glb_path = ASSETS_DIR / f"{out_stem}.glb"
     bpy.ops.export_scene.gltf(
         filepath=str(glb_path),
         export_format="GLB",
@@ -1348,15 +1553,15 @@ def build_circuit_scene(mode_id: str) -> dict:
         export_materials="EXPORT",
     )
 
-    # Save .blend for Mod-10 BCD (has all 6 stages + non-GND cross-chip reset wires) for Blender QA
+    # Save .blend for Mod-10 BCD (both power modes) for Blender Asset QA
     if mode_id == "exp1-mod10-bcd":
         BLEND_DIR.mkdir(parents=True, exist_ok=True)
-        bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_DIR / f"{mode_id}.blend"))
+        bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_DIR / f"{out_stem}.blend"))
 
     mesh_objs = [o for o in scene.objects if o.type == "MESH"]
     total_tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in mesh_objs)
     return {
-        "mode": mode_id,
+        "mode": out_stem,
         "objects": len(mesh_objs),
         "materials": len(bpy.data.materials),
         "tris": total_tris,
@@ -1366,8 +1571,9 @@ def build_circuit_scene(mode_id: str) -> dict:
 
 def main() -> None:
     results = []
-    for mode_id in MODES:
-        results.append(build_circuit_scene(mode_id))
+    for power_mode in ("mb102", "lm7805"):
+        for mode_id in MODES:
+            results.append(build_circuit_scene(mode_id, power_mode=power_mode))
     print("BUILD_SUMMARY_JSON:", json.dumps(results))
 
 
