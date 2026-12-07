@@ -164,6 +164,143 @@ body {
   border-radius: var(--radius);
 }
 
+.icon-btn.is-active {
+  background: var(--accent-dim);
+  border-color: rgba(61, 220, 132, 0.45);
+  color: var(--accent);
+}
+
+/* 3D-tracked floating component value labels */
+.label-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.comp-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: #f8fafc;
+  background: rgba(11, 15, 23, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.comp-tag.is-res-330 {
+  border-color: rgba(249, 115, 22, 0.85);
+  color: #fdba74;
+}
+
+.comp-tag.is-res-1k {
+  border-color: rgba(248, 113, 113, 0.85);
+  color: #fca5a5;
+}
+
+.comp-tag.is-cap {
+  border-color: rgba(250, 204, 21, 0.72);
+  color: #fde047;
+}
+
+.comp-tag.is-pot {
+  border-color: rgba(192, 132, 252, 0.85);
+  color: #e9d5ff;
+}
+
+.comp-tag.is-led {
+  border-color: rgba(61, 220, 132, 0.78);
+  color: #86efac;
+}
+
+.comp-tag.is-ic {
+  border-color: rgba(56, 189, 248, 0.72);
+  color: #bae6fd;
+}
+
+/* Resistor Color-Code Quick Key */
+.color-key {
+  background: var(--surface);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.key-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.73rem;
+}
+
+.key-val {
+  font-family: var(--mono);
+  font-weight: 650;
+  color: var(--text);
+  min-width: 58px;
+}
+
+.bands {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #d4b582;
+}
+
+.bands i {
+  display: block;
+  width: 5px;
+  height: 11px;
+  border-radius: 1px;
+}
+
+.key-use {
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-align: right;
+}
+
+.pot-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--panel-border);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.pot-ctrl.is-hidden {
+  display: none;
+}
+
+.pot-ctrl input[type="range"] {
+  width: 72px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.pot-hz {
+  font-family: var(--mono);
+  color: #e9d5ff;
+  min-width: 44px;
+}
+
 /* Loading Overlay */
 .loading-state {
   position: fixed;

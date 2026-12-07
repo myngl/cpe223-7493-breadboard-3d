@@ -40,13 +40,16 @@
 
         <div class="top-actions">
           <div class="power-switch" role="group" aria-label="Clock source">
-            <button class="clk-btn is-active" type="button" data-clock="555">NE555 1 Hz</button>
+            <button class="clk-btn is-active" type="button" data-clock="555">NE555 + Pot</button>
             <button class="clk-btn" type="button" data-clock="button">Push-Button</button>
           </div>
           <div class="power-switch" role="group" aria-label="Power supply">
             <button class="pwr-btn is-active" type="button" data-power="mb102">MB-102</button>
             <button class="pwr-btn" type="button" data-power="lm7805">LM7805</button>
           </div>
+          <button class="icon-btn is-active" id="toggleLabels" type="button" aria-pressed="true">
+            <span>Labels</span>
+          </button>
           <button class="icon-btn" id="toggleGuide" type="button" aria-expanded="true" aria-controls="guidePanel">
             <span>Guide</span>
           </button>
@@ -93,6 +96,35 @@
           </div>
         </section>
 
+        <!-- Resistor Color-Code Quick Key (No DMM Needed) -->
+        <section class="color-key" aria-label="Resistor color code key">
+          <span class="section-label">Resistor &amp; Cap Color Key</span>
+          <div class="key-row">
+            <span class="key-val">330 Ω</span>
+            <span class="bands">
+              <i style="background:#f97316" title="Orange"></i>
+              <i style="background:#f97316" title="Orange"></i>
+              <i style="background:#7c3f18" title="Brown"></i>
+              <i style="background:#d4af37" title="Gold"></i>
+            </span>
+            <span class="key-use">All 5 LEDs</span>
+          </div>
+          <div class="key-row">
+            <span class="key-val">1 kΩ</span>
+            <span class="bands">
+              <i style="background:#7c3f18" title="Brown"></i>
+              <i style="background:#111317" title="Black"></i>
+              <i style="background:#dc2626" title="Red"></i>
+              <i style="background:#d4af37" title="Gold"></i>
+            </span>
+            <span class="key-use">555 R<sub>A</sub>/R<sub>Bmin</sub> &amp; Pull-up</span>
+          </div>
+          <div class="key-row">
+            <span class="key-val">104 / 103</span>
+            <span class="key-use">104 = 0.1 µF · 103 = 0.01 µF (Pin 5)</span>
+          </div>
+        </section>
+
         <!-- Critical 7493 Pinout Reminder -->
         <section class="callout" aria-label="IC 7493 pinout warning">
           <strong>7493 Power Pins:</strong> <code>Pin 5 (34e) = +5V</code> · <code>Pin 10 (34f) = GND</code>.
@@ -127,6 +159,12 @@
             <span class="bin-val" id="binVal">0000</span>
             <span class="dec-val" id="decVal">0</span>
           </div>
+
+          <label class="pot-ctrl" id="potCtrl" title="Rotate 555 clock potentiometer">
+            <span>Pot</span>
+            <input id="potSlider" type="range" min="0.5" max="5" step="0.1" value="1.2" />
+            <span class="pot-hz" id="potHz">1.2 Hz</span>
+          </label>
         </div>
 
         <div class="cam-box" aria-label="Camera presets">

@@ -8,7 +8,8 @@ Interactive 3D breadboard models and step-by-step wiring guide for **CPE 223 —
 
 Every counter configuration is exported across **two power supplies** and **two clock sources** (20 `.glb` builds total), all switchable live in the viewer:
 - **Power:** **MB-102 breadboard power supply module** *(default, both yellow jumpers set to `5V`)* or discrete **`LM7805`** 5V regulator + `0.1 µF` decoupling caps.
-- **Clock:** **`NE555` ~1 Hz astable clock** *(default)* or **debounced 6×6mm tactile push-button** (`1 kΩ` pull-up + `0.1 µF` debounce cap + active-LOW red pulse LED — click the 3D button or press `Space` in the viewer!).
+- **Clock:** **`NE555` + 3-Pin Rotary Potentiometer** *(default — uses `1 kΩ` `R_A`, `1 kΩ` `R_Bmin`, and your rotary pot for variable clock speed)* or **debounced tall-shaft 6×6mm tactile push-button** (`1 kΩ` pull-up + `0.1 µF (104)` debounce cap + active-LOW red pulse LED — click the 3D button or press `Space`!).
+- **Live 3D Component Value Labels:** Floating 3D labels (`330 Ω`, `1 kΩ`, `104`, `103`, `10 µF`, `POT (RB)`, `NE555`, `74LS93`, `QD–QA`) with a built-in resistor color-code key so you can wire without a multimeter.
 
 | Mode | Count Range | Reset State | `R0(1)` Pin 2 (`31e`) | `R0(2)` Pin 3 (`32e`) | MB-102 Model |
 | --- | --- | --- | --- | --- | --- |

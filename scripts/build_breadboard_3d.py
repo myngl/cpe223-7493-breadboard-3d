@@ -942,7 +942,7 @@ def build_ceramic_cap(
     hole_a: tuple[int, str],
     hole_b: tuple[int, str],
     collection: bpy.types.Collection,
-    color: tuple[float, float, float] = (0.88, 0.62, 0.16),
+    color: tuple[float, float, float] = (0.56, 0.23, 0.14),
 ) -> None:
     """Build a yellow/orange ceramic disc capacitor (0.1 uF 104 / 0.01 uF 103)."""
     xa, ya = hole_xy(*hole_a)
@@ -1422,21 +1422,112 @@ def build_tactile_button(col_left: int, col_right: int, collection: bpy.types.Co
 
     finish_mesh_object("Step2_Clock_PushBtn_Housing", bm, [mat_body, mat_top, mat_lead], collection)
 
-    # 2) Separate clickable round plunger cap (animated downward on press in Three.js!)
+    # 2) Separate clickable tall round plunger stem (matches user's tall-shaft 6x6 tactile switch)
     bm_cap = bmesh.new()
-    r = 0.00185
-    h = 0.0032
+    r = 0.00180
+    h = 0.0068
     add_lathe_along_axis(
         bm_cap,
         origin=Vector((cx, 0.0, z_bot + body_h)),
         axis=Vector((0.0, 0.0, 1.0)),
-        profile=[(0.0, r), (h - 0.0004, r), (h, r * 0.85)],
+        profile=[(0.0, r), (h - 0.0005, r), (h, r * 0.84)],
         seg_mats=[0, 0],
         segments=20,
         cap_start_mat=0,
         cap_end_mat=0,
     )
     finish_mesh_object("Step2_Clock_PushBtn_Plunger", bm_cap, [mat_cap], collection, smooth=True)
+
+
+def build_rotary_potentiometer(col_center: int, row: str, collection: bpy.types.Collection) -> None:
+    """Build a 3-pin rotary potentiometer (WH148/RV16 style: brass-zinc shell + black fluted shaft).
+
+    Plugs pins 1, 2 (wiper), 3 into (col_center-2, row), (col_center, row), (col_center+2, row).
+    Shaft is exported as a separate object `Step2_Clock_Pot_Shaft` so Three.js can rotate it live!
+    """
+    x1, y_pin = hole_xy(col_center - 2, row)
+    x2, _ = hole_xy(col_center, row)
+    x3, _ = hole_xy(col_center + 2, row)
+    cy_body = y_pin + 0.0044
+
+    mat_wafer = make_material("Mat_Pot_Phenolic", (0.48, 0.25, 0.10), roughness=0.52)
+    mat_shell = make_material("Mat_Pot_ZincGold", (0.76, 0.68, 0.36), roughness=0.28, metallic=0.88)
+    mat_bushing = make_material("Mat_Pot_Bushing", (0.72, 0.74, 0.77), roughness=0.30, metallic=0.88)
+    mat_lead = make_material("Mat_Metal_Lead", (0.80, 0.82, 0.85), roughness=0.22, metallic=0.92)
+    mat_shaft = make_material("Mat_Pot_BlackShaft", (0.14, 0.15, 0.17), roughness=0.40)
+    mat_index = make_material("Mat_Pot_Marker", (0.94, 0.95, 0.96), roughness=0.30)
+
+    # 1) Stationary housing: 3 solder-lug pins + brown phenolic board + brass/zinc shell + bushing
+    z_waf_bot = Z_TOP + 0.0038
+    z_waf_top = Z_TOP + 0.0054
+    z_can_top = Z_TOP + 0.0124
+    z_bush_top = Z_TOP + 0.0170
+
+    bm = bmesh.new()
+    # Phenolic terminal wafer spanning the 3 pins cleanly into the underside of the metal shell
+    add_box(bm, Vector((x2, y_pin + 0.0022, 0.5 * (z_waf_bot + z_waf_top))), Vector((0.0132, 0.0056, z_waf_top - z_waf_bot)), mat_idx=0)
+    # 3 vertical metallic pins descending from wafer bottom cleanly into holes (24j, 26j, 28j)
+    for px in (x1, x2, x3):
+        add_box(bm, Vector((px, y_pin, 0.5 * (z_waf_bot + Z_TOP - 0.0020))), Vector((0.00095, 0.00045, z_waf_bot - (Z_TOP - 0.0020))), mat_idx=3)
+
+    # Round zinc-gold metal shell + threaded bushing as one continuous manifold lathe (zero overlap!)
+    r_can = 0.0076
+    r_bush = 0.0034
+    pot_profile = [
+        (0.0,                           r_can * 0.95),
+        (0.0004,                        r_can),
+        (z_can_top - z_waf_top - 0.0005, r_can),
+        (z_can_top - z_waf_top,         r_bush),
+        (z_bush_top - z_waf_top - 0.0003, r_bush),
+        (z_bush_top - z_waf_top,        r_bush * 0.88),
+    ]
+    pot_mats = [1, 1, 1, 2, 2]
+    add_lathe_along_axis(
+        bm,
+        origin=Vector((x2, cy_body, z_waf_top)),
+        axis=Vector((0.0, 0.0, 1.0)),
+        profile=pot_profile,
+        seg_mats=pot_mats,
+        segments=24,
+        cap_start_mat=0,
+        cap_end_mat=2,
+    )
+    finish_mesh_object("Step2_Clock_Pot_Body", bm, [mat_wafer, mat_shell, mat_bushing, mat_lead], collection, smooth=True)
+
+    # 2) Separate rotatable black fluted shaft centered at (x2, cy_body, z_bush_top) so Three.js rotates it cleanly!
+    bm_sh = bmesh.new()
+    sh_h = 0.0130
+    r_sh = 0.0029
+    # Build fluted/knurled shaft centered at local (0, 0, 0) and place object at (x2, cy_body, z_bush_top)
+    # so rotating obj.rotation.y in Three.js spins around the exact shaft axis!
+    segs = 24
+    rings = []
+    for z_val, r_mul in ((0.0, 0.96), (0.0008, 1.0), (sh_h - 0.0008, 1.0), (sh_h, 0.88)):
+        ring = []
+        for s in range(segs):
+            ang = 2.0 * math.pi * s / segs
+            # Subtle 12-flute knurl rib pattern on main shaft body
+            flute = 1.0 + (0.055 if (s % 2 == 0 and 0.0004 < z_val < sh_h - 0.0004) else -0.045 if (0.0004 < z_val < sh_h - 0.0004) else 0.0)
+            rad = r_sh * r_mul * flute
+            ring.append(bm_sh.verts.new(Vector((math.cos(ang) * rad, math.sin(ang) * rad, z_val))))
+        rings.append(ring)
+
+    for i in range(len(rings) - 1):
+        r0, r1 = rings[i], rings[i + 1]
+        for s in range(segs):
+            sn = (s + 1) % segs
+            f = bm_sh.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
+            # White pointer stripe along front (-Y) flute so rotation is clearly visible!
+            f.material_index = 1 if (i == 1 and s == 18) else 0
+    c0 = bm_sh.verts.new(Vector((0.0, 0.0, 0.0)))
+    c1 = bm_sh.verts.new(Vector((0.0, 0.0, sh_h)))
+    for s in range(segs):
+        sn = (s + 1) % segs
+        bm_sh.faces.new((c0, rings[0][sn], rings[0][s])).material_index = 0
+        bm_sh.faces.new((c1, rings[-1][s], rings[-1][sn])).material_index = 1 if s == 18 else 0
+
+    ob_sh = finish_mesh_object("Step2_Clock_Pot_Shaft", bm_sh, [mat_shaft, mat_index], collection, smooth=False)
+    ob_sh.location = Vector((x2, cy_body, z_bush_top))
 
 
 # ---------------------------------------------------------------------------
@@ -1530,21 +1621,28 @@ def build_circuit_scene(mode_id: str, power_mode: str = "mb102", clock_mode: str
         build_jumper_wire("Step2_Clock_Wire_LED_5V", (23, "a"), (23, "bot_plus"), "red", root_col, 0.0055)
         build_jumper_wire("Step2_Clock_Wire_Btn_to_CKA", (18, "g"), (30, "g"), "cyan", root_col, 0.0145)
     else:
-        build_dip_ic("Step2_Clock_IC_NE555", start_col=16, pin_count=8, label1="NE555P", label2="1HZ CLK", collection=root_col)
-        build_ceramic_cap("Step2_Clock_Cap_Decouple_0u1", (15, "top_plus"), (15, "top_minus"), root_col)
+        build_dip_ic("Step2_Clock_IC_NE555", start_col=16, pin_count=8, label1="NE555P", label2="CLK", collection=root_col)
+        build_ceramic_cap("Step2_Clock_Cap_Decouple_104", (15, "top_plus"), (15, "top_minus"), root_col)
         build_jumper_wire("Step2_Clock_Wire_Pin1_GND",   (16, "a"), (16, "bot_minus"), "black", root_col, 0.0055)
         build_jumper_wire("Step2_Clock_Wire_Pin4_5V",    (19, "a"), (20, "bot_plus"),  "red",   root_col, 0.0060)
         build_jumper_wire("Step2_Clock_Wire_Pin8_5V",    (16, "j"), (16, "top_plus"),  "red",   root_col, 0.0060)
-        build_resistor("Step2_Clock_R_A_1k",  (17, "top_plus"), (17, "i"), ("brown", "black", "red", "gold"), root_col)
-        build_resistor("Step2_Clock_R_B_68k", (17, "h"), (21, "h"), ("blue", "grey", "orange", "gold"), root_col)
-        build_ceramic_cap("Step2_Clock_Cap_Ctrl_0u01", (19, "i"), (20, "i"), root_col, color=(0.82, 0.44, 0.14))
+        # R_A = 1 kOhm (Brn-Blk-Red-Gld), R_B_min = 1 kOhm in series with Rotary Potentiometer (variable R_B!)
+        build_resistor("Step2_Clock_R_A_1k",     (17, "top_plus"), (17, "i"), ("brown", "black", "red", "gold"), root_col)
+        build_resistor("Step2_Clock_R_Bmin_1k",  (17, "h"), (21, "h"), ("brown", "black", "red", "gold"), root_col)
+        build_rotary_potentiometer(col_center=26, row="j", collection=root_col)
+        build_jumper_wire("Step2_Clock_Wire_RB_to_Pot1",   (21, "g"), (24, "h"), "orange", root_col, 0.0062)
+        build_jumper_wire("Step2_Clock_Wire_PotWiper_Node",(26, "h"), (22, "j"), "yellow", root_col, 0.0072)
+        # 0.01 uF (103) Control Cap on Pin 5 -> GND
+        build_ceramic_cap("Step2_Clock_Cap_Ctrl_103", (19, "i"), (20, "i"), root_col, color=(0.50, 0.19, 0.12))
         build_jumper_wire("Step2_Clock_Wire_Ctrl_GND",   (20, "j"), (20, "top_minus"), "black", root_col, 0.0052)
-        build_electrolytic_cap("Step2_Clock_Cap_Timing_10uF", (21, "i"), (22, "i"), root_col)
-        build_jumper_wire("Step2_Clock_Wire_Timing_GND", (22, "j"), (22, "top_minus"), "black", root_col, 0.0052)
-        build_jumper_wire("Step2_Clock_Wire_Thresh_Node", (18, "g"), (21, "g"), "yellow", root_col, 0.0058)
-        build_jumper_wire("Step2_Clock_Wire_Trench_Trig", (21, "f"), (21, "d"), "yellow", root_col, 0.0055)
+        # 10 uF Timing Electrolytic Cap on col 22 (+), col 23 (-) -> GND
+        build_electrolytic_cap("Step2_Clock_Cap_Timing_10uF", (22, "i"), (23, "i"), root_col)
+        build_jumper_wire("Step2_Clock_Wire_Timing_GND", (23, "j"), (23, "top_minus"), "black", root_col, 0.0052)
+        # Timing Node (col 22) -> Pin 6 (18g) & across trench (22g -> 21d -> 17c Pin 2 TRIG)
+        build_jumper_wire("Step2_Clock_Wire_Thresh_Node", (18, "g"), (22, "h"), "yellow", root_col, 0.0062)
+        build_jumper_wire("Step2_Clock_Wire_Trench_Trig", (22, "g"), (21, "d"), "yellow", root_col, 0.0060)
         build_jumper_wire("Step2_Clock_Wire_Trig_Pin2",   (21, "c"), (17, "c"), "yellow", root_col, 0.0062)
-        # 1 Hz Red Heartbeat LED + 330 ohm resistor
+        # Red Heartbeat LED + 330 Ohm (Orn-Orn-Brn-Gld)
         build_resistor("Step2_Clock_R_LED_330", (18, "b"), (22, "b"), ("orange", "orange", "brown", "gold"), root_col)
         build_led(
             "Step2_Clock_LED_CLK",

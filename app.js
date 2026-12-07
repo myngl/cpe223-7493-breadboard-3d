@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 
 const MODE_CONFIG = {
   "exp1-mod16-binary": {
@@ -107,30 +108,55 @@ const POWER_STEP1 = {
 
 const CLOCK_STEP2 = {
   555: {
-    title: "Step 2 · NE555 ~1 Hz Astable Clock",
-    desc: "DIP-8 straddles the center trench (notch LEFT at col 16). R_A=1kΩ, R_B=68kΩ, C=10µF gives f ≈ 1.05 Hz.",
+    title: "Step 2 · NE555 Clock + Rotary Potentiometer (Variable Speed)",
+    desc: "Uses your exact 1 kΩ resistors (Brn-Blk-Red-Gld), 330 Ω LED resistor (Orn-Orn-Brn-Gld), 103 & 104 ceramic caps, and 3-pin rotary pot. Twist the Pot slider below to test speed!",
     wires: [
-      { label: "NE555 Pins 1–4 / 8–5", coord: "16e–19e / 16f–19f", color: "#2d323b" },
-      { label: "Pin 1 GND · Pin 4 & 8 +5V", coord: "16a(-) · 19a(+), 16j(+)", color: "#d61c1c" },
-      { label: "R_A 1 kΩ · R_B 68 kΩ", coord: "17(+)-17i · 17h-21h", color: "#d4b582" },
-      { label: "10 µF Timing · 0.01 µF Ctrl", coord: "21i(+)-22i(-) · 19i-20i", color: "#1d4ed8" },
-      { label: "TRIG–THRESH Node (Pin 2↔6)", coord: "18g→21g→21d→17c", color: "#eab308" },
-      { label: "Clock OUT → 7493 Pin 14 CKA", coord: "18d → 30g", color: "#14b8a6" },
+      { label: "NE555 DIP-8 (Notch Left)", coord: "16e–19e / 16f–19f", color: "#2d323b" },
+      { label: "R_A 1 kΩ · R_Bmin 1 kΩ", coord: "17(+)-17i · 17h-21h", color: "#f87171" },
+      { label: "Rotary Pot (Pin 1 / Wiper / 3)", coord: "24j / 26j / 28j", color: "#c084fc" },
+      { label: "R_Bmin→Pot1 · Wiper→Node", coord: "21g→24h · 26h→22j", color: "#f97316" },
+      { label: "10 µF Cap · 103 (0.01 µF) Pin 5", coord: "22i(+)-23i(-) · 19i-20i", color: "#eab308" },
+      { label: "Red CLK LED + 330 Ω · OUT→CKA", coord: "18b-22b · 18d→30g", color: "#14b8a6" },
     ],
   },
   button: {
     title: "Step 2 · Debounced Tactile Push-Button Clock",
-    desc: "6×6mm tactile switch straddles the trench (cols 18 & 20). 1 kΩ pulls CKA HIGH; pressing pulls CKA LOW (falling edge increments 7493) and flashes the red LED. Tip: click the 3D button or press Space!",
+    desc: "Tall 6×6mm tactile switch straddles the trench (cols 18 & 20). 1 kΩ pulls CKA HIGH; pressing pulls CKA LOW (falling edge increments 7493) and flashes the red LED. Click the 3D button or press Space!",
     wires: [
       { label: "6×6mm Tactile Switch", coord: "18e, 18f / 20e, 20f", color: "#2d323b" },
-      { label: "R_pullup 1 kΩ (+5V → Side A)", coord: "18(+) → 18i", color: "#d4b582" },
-      { label: "0.1 µF (104) Debounce Cap", coord: "18h → 20h", color: "#e09f29" },
+      { label: "R_pullup 1 kΩ (Brn-Blk-Red)", coord: "18(+) → 18i", color: "#f87171" },
+      { label: "104 (0.1 µF) Debounce Cap", coord: "18h → 20h", color: "#eab308" },
       { label: "Switch Side B → GND", coord: "20a → 20(-)", color: "#1c1f24" },
-      { label: "Red Pulse LED + 330 Ω", coord: "23(+)→23c/22c→18b", color: "#dc2626" },
+      { label: "Red Pulse LED + 330 Ω (Orn-Orn-Brn)", coord: "23(+)→23c/22c→18b", color: "#f97316" },
       { label: "Switch Node → 7493 Pin 14 CKA", coord: "18g → 30g", color: "#14b8a6" },
     ],
   },
 };
+
+// Floating 3D label rules matched against exported GLB mesh names
+const LABEL_RULES = [
+  { match: "R_QD_330",           text: "330 Ω",        cls: "is-res-330", dy: 0.0045 },
+  { match: "R_QC_330",           text: "330 Ω",        cls: "is-res-330", dy: 0.0045 },
+  { match: "R_QB_330",           text: "330 Ω",        cls: "is-res-330", dy: 0.0045 },
+  { match: "R_QA_330",           text: "330 Ω",        cls: "is-res-330", dy: 0.0045 },
+  { match: "R_LED_330",          text: "330 Ω",        cls: "is-res-330", dy: 0.0048 },
+  { match: "R_A_1k",             text: "1 kΩ (RA)",    cls: "is-res-1k",  dy: 0.0055 },
+  { match: "R_Bmin_1k",          text: "1 kΩ (RBmin)", cls: "is-res-1k",  dy: 0.0055 },
+  { match: "R_Pullup_1k",        text: "1 kΩ Pull-up", cls: "is-res-1k",  dy: 0.0055 },
+  { match: "Cap_Ctrl_103",       text: "103 (0.01µF)", cls: "is-cap",     dy: 0.0055 },
+  { match: "Cap_Decouple_104",   text: "104 (0.1µF)",  cls: "is-cap",     dy: 0.0055 },
+  { match: "Cap_Debounce_0u1",   text: "104 (0.1µF)",  cls: "is-cap",     dy: 0.0055 },
+  { match: "Cap_Decouple_0u1",   text: "104 (0.1µF)",  cls: "is-cap",     dy: 0.0055 },
+  { match: "Cap_Timing_10uF",    text: "10 µF",        cls: "is-cap",     dy: 0.0045 },
+  { match: "Pot_Shaft",          text: "POT (RB)",     cls: "is-pot",     dy: 0.0055 },
+  { match: "PushBtn_Plunger",    text: "CLK BTN",      cls: "is-pot",     dy: 0.0050 },
+  { match: "IC_NE555",           text: "NE555",        cls: "is-ic",      dy: 0.0055 },
+  { match: "IC7493_Chip",        text: "74LS93",       cls: "is-ic",      dy: 0.0065 },
+  { match: "LED_QD_Dome",        text: "QD (8)",       cls: "is-led",     dy: 0.0040 },
+  { match: "LED_QC_Dome",        text: "QC (4)",       cls: "is-led",     dy: 0.0040 },
+  { match: "LED_QB_Dome",        text: "QB (2)",       cls: "is-led",     dy: 0.0040 },
+  { match: "LED_QA_Dome",        text: "QA (1)",       cls: "is-led",     dy: 0.0040 },
+];
 
 const BASE_STEPS = {
   1: POWER_STEP1.mb102,
@@ -180,6 +206,10 @@ const loadingState = document.querySelector("#loadingState");
 const loadingLabel = document.querySelector("#loadingLabel");
 const guidePanel = document.querySelector("#guidePanel");
 const toggleGuideBtn = document.querySelector("#toggleGuide");
+const toggleLabelsBtn = document.querySelector("#toggleLabels");
+const potCtrl = document.querySelector("#potCtrl");
+const potSlider = document.querySelector("#potSlider");
+const potHzEl = document.querySelector("#potHz");
 const modeBadge = document.querySelector("#modeBadge");
 const modeTitle = document.querySelector("#modeTitle");
 const modeSummary = document.querySelector("#modeSummary");
@@ -206,11 +236,15 @@ const modelCache = new Map();
 let scene;
 let camera;
 let renderer;
+let labelRenderer;
+let labelGroup;
 let controls;
+let showLabels = true;
 let activeMode = "exp1-mod10-bcd";
 let activePower = "mb102";
 let activeClock = "555";
 let activeStep = 6;
+let clockHz = 1.2;
 
 function assetKey(modeId = activeMode, power = activePower, clock = activeClock) {
   const pSuf = power === "mb102" ? "-mb102" : "";
@@ -220,6 +254,7 @@ function assetKey(modeId = activeMode, power = activePower, clock = activeClock)
 let currentModel = null;
 let ledMeshes = {};
 let btnPlunger = null;
+let potShaft = null;
 let btnRestY = 0;
 let btnPressUntil = 0;
 let isPlaying = true;
@@ -250,6 +285,13 @@ function init() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   viewer.appendChild(renderer.domElement);
+
+  labelRenderer = new CSS2DRenderer();
+  labelRenderer.domElement.className = "label-layer";
+  viewer.appendChild(labelRenderer.domElement);
+
+  labelGroup = new THREE.Group();
+  scene.add(labelGroup);
 
   // Crisp studio PBR reflections via RoomEnvironment
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -417,6 +459,19 @@ function bindUI() {
     toggleGuideBtn.setAttribute("aria-expanded", String(!collapsed));
   });
 
+  toggleLabelsBtn.addEventListener("click", () => {
+    showLabels = !showLabels;
+    toggleLabelsBtn.classList.toggle("is-active", showLabels);
+    toggleLabelsBtn.setAttribute("aria-pressed", String(showLabels));
+    applyStepVisibility();
+  });
+
+  potSlider.addEventListener("input", () => {
+    clockHz = Number(potSlider.value);
+    potHzEl.textContent = `${clockHz.toFixed(1)} Hz`;
+    updatePotShaftRotation();
+  });
+
   playToggle.addEventListener("click", () => {
     isPlaying = !isPlaying;
     playToggle.textContent = isPlaying ? "Pause" : activeClock === "button" ? "Auto" : "Play";
@@ -488,9 +543,10 @@ function attachModel(root) {
   currentModel = root;
   scene.add(root);
 
-  // Index individual LED dome meshes & tactile button plunger for live interaction
+  // Index individual LED dome meshes, button plunger, & rotary pot shaft
   ledMeshes = {};
   btnPlunger = null;
+  potShaft = null;
   root.traverse((obj) => {
     if (!obj.isMesh) return;
     if (obj.name.includes("LED_CLK_Dome")) ledMeshes.CLK = obj;
@@ -502,11 +558,53 @@ function attachModel(root) {
       btnPlunger = obj;
       btnRestY = obj.position.y;
     }
+    if (obj.name.includes("Pot_Shaft")) {
+      potShaft = obj;
+    }
   });
 
+  rebuildLabels(root);
+  updatePotShaftRotation();
+  potCtrl.classList.toggle("is-hidden", activeClock !== "555");
   applyStepVisibility();
   updateLedVisuals();
   loadingState.classList.add("is-hidden");
+}
+
+function rebuildLabels(root) {
+  while (labelGroup.children.length > 0) {
+    labelGroup.remove(labelGroup.children[0]);
+  }
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  const center = new THREE.Vector3();
+
+  root.traverse((obj) => {
+    if (!obj.isMesh) return;
+    const rule = LABEL_RULES.find((r) => obj.name.includes(r.match));
+    if (!rule) return;
+    const stepMatch = /^Step(\d+)_/.exec(obj.name);
+    const stepNum = stepMatch ? Number(stepMatch[1]) : 0;
+
+    box.setFromObject(obj);
+    box.getCenter(center);
+
+    const el = document.createElement("div");
+    el.className = `comp-tag ${rule.cls}`;
+    el.textContent = rule.text;
+
+    const tag = new CSS2DObject(el);
+    tag.position.set(center.x, box.max.y + rule.dy, center.z);
+    tag.userData.stepNum = stepNum;
+    labelGroup.add(tag);
+  });
+}
+
+function updatePotShaftRotation() {
+  if (!potShaft) return;
+  // Map 0.5..5.0 Hz across ~250 degrees of potentiometer rotation
+  const frac = (clockHz - 0.5) / 4.5;
+  potShaft.rotation.y = (frac - 0.5) * Math.PI * 1.4;
 }
 
 function applyStepVisibility() {
@@ -517,6 +615,10 @@ function applyStepVisibility() {
     const stepNum = Number(match[1]);
     obj.visible = stepNum <= activeStep;
   });
+  for (const tag of labelGroup.children) {
+    const stepNum = tag.userData.stepNum ?? 0;
+    tag.visible = showLabels && stepNum <= activeStep;
+  }
 }
 
 function updateGuideUI() {
@@ -609,6 +711,7 @@ function resize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
+  labelRenderer.setSize(w, h);
 }
 
 function animate(nowMs) {
@@ -625,8 +728,9 @@ function animate(nowMs) {
     }
   }
 
-  // 1 Hz counter heartbeat (or Auto mode in push-button view)
-  if (isPlaying && nowMs - lastTickMs >= 500) {
+  // Variable NE555 clock heartbeat (controlled by Pot slider) or Auto mode in push-button view
+  const halfPeriodMs = activeClock === "button" ? 500 : Math.max(80, Math.round(500 / clockHz));
+  if (isPlaying && nowMs - lastTickMs >= halfPeriodMs) {
     lastTickMs = nowMs;
     if (activeClock === "button") {
       triggerButtonPress();
@@ -650,4 +754,5 @@ function animate(nowMs) {
 
   controls.update();
   renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
 }
