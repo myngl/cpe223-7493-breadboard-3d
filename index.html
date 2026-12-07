@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Interactive 3D breadboard models and step-by-step wiring guide for IC 7493 Mod-16, Mod-10 BCD, Mod-6, Mod-8, and Mod-12 counters."
+    />
+    <meta name="theme-color" content="#0d1117" />
+    <title>IC 7493 Breadboard · 3D Viewer</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main id="viewerShell" aria-label="Interactive 3D breadboard viewer">
+      <div id="viewer" aria-label="3D MB-102 breadboard canvas"></div>
+
+      <!-- Top Header & Mode Switcher -->
+      <header class="topbar">
+        <div class="brand">
+          <h1 class="title">IC 7493 Breadboard</h1>
+          <p class="subtitle">CPE 223 · Exp. 1 · MB-102 830-Tie-Point</p>
+        </div>
+
+        <nav class="modes" aria-label="Counter configuration">
+          <button class="mode-btn" type="button" data-mode="exp1-mod16-binary">Mod-16 Binary</button>
+          <button class="mode-btn is-active" type="button" data-mode="exp1-mod10-bcd">Mod-10 BCD</button>
+          <button class="mode-btn" type="button" data-mode="exp1-mod6">Mod-6</button>
+          <button class="mode-btn" type="button" data-mode="exp1-mod8">Mod-8</button>
+          <button class="mode-btn" type="button" data-mode="exp1-mod12">Mod-12</button>
+        </nav>
+
+        <button class="icon-btn" id="toggleGuide" type="button" aria-expanded="true" aria-controls="guidePanel">
+          <span>Build Guide</span>
+        </button>
+      </header>
+
+      <!-- Loading Indicator -->
+      <div class="loading-state" id="loadingState" role="status" aria-live="polite">
+        <span class="loader" aria-hidden="true"></span>
+        <span id="loadingLabel">Loading 3D breadboard…</span>
+      </div>
+
+      <!-- Right Collapsible Step-by-Step Build Guide -->
+      <aside class="guide-panel" id="guidePanel" aria-label="Step-by-step breadboard build guide">
+        <div class="panel-head">
+          <div>
+            <span class="badge" id="modeBadge">MOD-10 · 0–9</span>
+            <h2 class="panel-title" id="modeTitle">Mod-10 BCD Decade Counter</h2>
+          </div>
+          <a class="dl-link" id="downloadGlb" href="./assets/exp1-mod10-bcd.glb" download>GLB ↓</a>
+        </div>
+
+        <p class="mode-summary" id="modeSummary"></p>
+
+        <!-- Lego-Brick Assembly Steps -->
+        <section class="step-section" aria-label="Assembly steps">
+          <div class="section-row">
+            <span class="section-label">Assembly Layer</span>
+            <span class="step-counter" id="stepCounter">All 6 Steps</span>
+          </div>
+          <div class="step-pills" id="stepPills">
+            <button class="step-pill" type="button" data-step="1">1</button>
+            <button class="step-pill" type="button" data-step="2">2</button>
+            <button class="step-pill" type="button" data-step="3">3</button>
+            <button class="step-pill" type="button" data-step="4">4</button>
+            <button class="step-pill" type="button" data-step="5">5</button>
+            <button class="step-pill is-active" type="button" data-step="6">6 · All</button>
+          </div>
+
+          <div class="step-card" id="stepCard">
+            <h3 class="step-title" id="stepTitle"></h3>
+            <p class="step-desc" id="stepDesc"></p>
+            <ul class="wiring-list" id="wiringList"></ul>
+          </div>
+        </section>
+
+        <!-- Critical 7493 Pinout Reminder -->
+        <section class="callout" aria-label="IC 7493 pinout warning">
+          <strong>7493 Power Pins:</strong> <code>Pin 5 (34e) = +5V</code> · <code>Pin 10 (34f) = GND</code>.
+          Not Pin 14 / Pin 7!
+          <div class="pin-grid">
+            <span><b>1</b> CKB (30e)</span><span><b>14</b> CKA (30f)</span>
+            <span><b>2</b> R0(1) (31e)</span><span><b>12</b> QA (32f)</span>
+            <span><b>3</b> R0(2) (32e)</span><span><b>11</b> QD (33f)</span>
+            <span><b>5</b> VCC (34e)</span><span><b>10</b> GND (34f)</span>
+            <span><b>9</b> QB (35f)</span><span><b>8</b> QC (36f)</span>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Bottom Control Dock: Live Counter Playback + Camera Views -->
+      <footer class="dock">
+        <div class="counter-box" aria-label="Live 3D counter simulation">
+          <button class="dock-btn is-primary" id="playToggle" type="button" title="Toggle 1 Hz clock">
+            Pause
+          </button>
+          <button class="dock-btn" id="stepPulse" type="button" title="Single clock pulse">+1</button>
+          <button class="dock-btn" id="resetCount" type="button" title="Reset to 0">0</button>
+
+          <div class="led-strip" aria-label="4-bit binary state">
+            <div class="led-readout"><span class="led-dot" id="uiLedD"></span><small>QD</small></div>
+            <div class="led-readout"><span class="led-dot" id="uiLedC"></span><small>QC</small></div>
+            <div class="led-readout"><span class="led-dot" id="uiLedB"></span><small>QB</small></div>
+            <div class="led-readout"><span class="led-dot" id="uiLedA"></span><small>QA</small></div>
+          </div>
+
+          <div class="num-readout">
+            <span class="bin-val" id="binVal">0000</span>
+            <span class="dec-val" id="decVal">0</span>
+          </div>
+        </div>
+
+        <div class="cam-box" aria-label="Camera presets">
+          <button class="cam-btn is-active" type="button" data-cam="iso">Iso</button>
+          <button class="cam-btn" type="button" data-cam="top">Top Map</button>
+          <button class="cam-btn" type="button" data-cam="ic7493">IC 7493</button>
+          <button class="cam-btn" type="button" data-cam="clock">555 Clock</button>
+          <button class="cam-btn" type="button" data-cam="leds">LED Bar</button>
+          <button class="cam-btn" type="button" data-cam="power">Power</button>
+        </div>
+      </footer>
+
+      <p class="hint">Drag to orbit · Right-drag to pan · Scroll to zoom</p>
+    </main>
+
+    <noscript>This 3D breadboard viewer requires JavaScript and WebGL.</noscript>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
