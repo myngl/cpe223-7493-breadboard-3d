@@ -182,15 +182,15 @@ body {
 .comp-tag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 7px;
+  gap: 4px;
+  padding: 2px 6px;
   border-radius: 999px;
   font-family: var(--mono);
-  font-size: 0.66rem;
+  font-size: 0.60rem;
   font-weight: 650;
   letter-spacing: 0.01em;
   color: #f8fafc;
-  background: rgba(11, 15, 23, 0.86);
+  background: rgba(11, 15, 23, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   white-space: nowrap;

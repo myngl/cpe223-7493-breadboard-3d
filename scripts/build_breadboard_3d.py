@@ -1440,15 +1440,16 @@ def build_tactile_button(col_left: int, col_right: int, collection: bpy.types.Co
 
 
 def build_rotary_potentiometer(col_center: int, row: str, collection: bpy.types.Collection) -> None:
-    """Build a 3-pin rotary potentiometer (WH148/RV16 style: brass-zinc shell + black fluted shaft).
+    """Build a 3-pin radial-lug rotary potentiometer (WH148/RV16 style) installed sideways.
 
-    Plugs pins 1, 2 (wiper), 3 into (col_center-2, row), (col_center, row), (col_center+2, row).
-    Shaft is exported as a separate object `Step2_Clock_Pot_Shaft` so Three.js can rotate it live!
+    Plugs pins 1, 2 (wiper), 3 straight down into (col_center-2, row), (col_center, row), (col_center+2, row).
+    The circular metal body stands upright (XZ plane) with the bushing and black fluted shaft
+    extending horizontally outward (+Y, off the back edge of the breadboard), matching a real
+    radial-lug rotary pot plugged into a breadboard.
     """
     x1, y_pin = hole_xy(col_center - 2, row)
     x2, _ = hole_xy(col_center, row)
     x3, _ = hole_xy(col_center + 2, row)
-    cy_body = y_pin + 0.0044
 
     mat_wafer = make_material("Mat_Pot_Phenolic", (0.48, 0.25, 0.10), roughness=0.52)
     mat_shell = make_material("Mat_Pot_ZincGold", (0.76, 0.68, 0.36), roughness=0.28, metallic=0.88)
@@ -1457,77 +1458,111 @@ def build_rotary_potentiometer(col_center: int, row: str, collection: bpy.types.
     mat_shaft = make_material("Mat_Pot_BlackShaft", (0.14, 0.15, 0.17), roughness=0.40)
     mat_index = make_material("Mat_Pot_Marker", (0.94, 0.95, 0.96), roughness=0.30)
 
-    # 1) Stationary housing: 3 solder-lug pins + brown phenolic board + brass/zinc shell + bushing
-    z_waf_bot = Z_TOP + 0.0038
-    z_waf_top = Z_TOP + 0.0054
-    z_can_top = Z_TOP + 0.0124
-    z_bush_top = Z_TOP + 0.0170
+    # Geometry layout (pins enter y_pin vertically; can sits centered at z_axis; shaft points +Y)
+    r_can = 0.0078
+    r_bush = 0.0034
+    z_waf_bot = Z_TOP + 0.0036
+    z_axis = Z_TOP + 0.0124          # upright center axis (bottom of metal can at Z_TOP + 4.6 mm)
+    wafer_thick = 0.0016
+    y_waf_front = y_pin - wafer_thick * 0.5
+    y_waf_back = y_pin + wafer_thick * 0.5
+    can_depth = 0.0072
+    bush_len = 0.0050
+    y_can_back = y_waf_back - can_depth  # metal back shell sits on -Y side? No: shaft faces +Y outward!
+    # Orientation: metal back shell on -Y side (facing breadboard interior), wafer at y_pin,
+    # threaded bushing + black fluted shaft extending cleanly outward toward +Y (past back edge)!
+    y_back_face = y_waf_front - can_depth
+    y_bush_end = y_waf_back + bush_len
 
     bm = bmesh.new()
-    # Phenolic terminal wafer spanning the 3 pins cleanly into the underside of the metal shell
-    add_box(bm, Vector((x2, y_pin + 0.0022, 0.5 * (z_waf_bot + z_waf_top))), Vector((0.0132, 0.0056, z_waf_top - z_waf_bot)), mat_idx=0)
-    # 3 vertical metallic pins descending from wafer bottom cleanly into holes (24j, 26j, 28j)
+    # 1) Upright brown phenolic terminal wafer (XZ plane, spans pins up into lower half of can)
+    waf_h = (z_axis - z_waf_bot) + 0.0020
+    add_box(
+        bm,
+        Vector((x2, y_pin, z_waf_bot + waf_h * 0.5)),
+        Vector((0.0132, wafer_thick, waf_h)),
+        mat_idx=0,
+    )
+    # 3 vertical metallic solder-lug pins descending straight from wafer bottom into (24j, 26j, 28j)
     for px in (x1, x2, x3):
-        add_box(bm, Vector((px, y_pin, 0.5 * (z_waf_bot + Z_TOP - 0.0020))), Vector((0.00095, 0.00045, z_waf_bot - (Z_TOP - 0.0020))), mat_idx=3)
+        add_box(
+            bm,
+            Vector((px, y_pin, 0.5 * (z_waf_bot + Z_TOP - 0.0020))),
+            Vector((0.0010, 0.00045, z_waf_bot - (Z_TOP - 0.0020))),
+            mat_idx=3,
+        )
 
-    # Round zinc-gold metal shell + threaded bushing as one continuous manifold lathe (zero overlap!)
-    r_can = 0.0076
-    r_bush = 0.0034
-    pot_profile = [
-        (0.0,                           r_can * 0.95),
-        (0.0004,                        r_can),
-        (z_can_top - z_waf_top - 0.0005, r_can),
-        (z_can_top - z_waf_top,         r_bush),
-        (z_bush_top - z_waf_top - 0.0003, r_bush),
-        (z_bush_top - z_waf_top,        r_bush * 0.88),
+    # 2) Upright brass/zinc-gold metal can (on -Y side of wafer) + bushing (on +Y side of wafer)
+    # Build as two clean flush lathe parts touching the opposite faces of the phenolic wafer (zero overlap!)
+    # 2a) Back metal housing shell along -Y starting flush at y_waf_front
+    can_profile = [
+        (0.0,              r_can),
+        (can_depth - 0.0007, r_can),
+        (can_depth,        r_can * 0.92),
     ]
-    pot_mats = [1, 1, 1, 2, 2]
     add_lathe_along_axis(
         bm,
-        origin=Vector((x2, cy_body, z_waf_top)),
-        axis=Vector((0.0, 0.0, 1.0)),
-        profile=pot_profile,
-        seg_mats=pot_mats,
+        origin=Vector((x2, y_waf_front, z_axis)),
+        axis=Vector((0.0, -1.0, 0.0)),
+        profile=can_profile,
+        seg_mats=[1, 1],
         segments=24,
         cap_start_mat=0,
+        cap_end_mat=1,
+    )
+    # 2b) Front mounting flange + threaded silver bushing along +Y starting flush at y_waf_back
+    bush_profile = [
+        (0.0,              r_can * 0.88),
+        (0.0012,           r_can * 0.84),
+        (0.0014,           r_bush),
+        (bush_len - 0.0003, r_bush),
+        (bush_len,         r_bush * 0.88),
+    ]
+    add_lathe_along_axis(
+        bm,
+        origin=Vector((x2, y_waf_back, z_axis)),
+        axis=Vector((0.0, 1.0, 0.0)),
+        profile=bush_profile,
+        seg_mats=[2, 2, 2, 2],
+        segments=24,
+        cap_start_mat=2,
         cap_end_mat=2,
     )
     finish_mesh_object("Step2_Clock_Pot_Body", bm, [mat_wafer, mat_shell, mat_bushing, mat_lead], collection, smooth=True)
 
-    # 2) Separate rotatable black fluted shaft centered at (x2, cy_body, z_bush_top) so Three.js rotates it cleanly!
+    # 3) Separate rotatable horizontal black fluted shaft extending along +Y from (x2, y_bush_end, z_axis)
+    # Local +Y is shaft length axis -> in glTF (Y-up), Blender +Y maps to glTF -Z -> spin around local Z in Three.js!
     bm_sh = bmesh.new()
-    sh_h = 0.0130
+    sh_len = 0.0135
     r_sh = 0.0029
-    # Build fluted/knurled shaft centered at local (0, 0, 0) and place object at (x2, cy_body, z_bush_top)
-    # so rotating obj.rotation.y in Three.js spins around the exact shaft axis!
     segs = 24
     rings = []
-    for z_val, r_mul in ((0.0, 0.96), (0.0008, 1.0), (sh_h - 0.0008, 1.0), (sh_h, 0.88)):
+    for y_val, r_mul in ((0.0, 0.96), (0.0008, 1.0), (sh_len - 0.0008, 1.0), (sh_len, 0.88)):
         ring = []
         for s in range(segs):
             ang = 2.0 * math.pi * s / segs
-            # Subtle 12-flute knurl rib pattern on main shaft body
-            flute = 1.0 + (0.055 if (s % 2 == 0 and 0.0004 < z_val < sh_h - 0.0004) else -0.045 if (0.0004 < z_val < sh_h - 0.0004) else 0.0)
+            flute = 1.0 + (0.055 if (s % 2 == 0 and 0.0004 < y_val < sh_len - 0.0004) else -0.045 if (0.0004 < y_val < sh_len - 0.0004) else 0.0)
             rad = r_sh * r_mul * flute
-            ring.append(bm_sh.verts.new(Vector((math.cos(ang) * rad, math.sin(ang) * rad, z_val))))
+            # Circle in XZ plane, extruding along +Y
+            ring.append(bm_sh.verts.new(Vector((math.cos(ang) * rad, y_val, math.sin(ang) * rad))))
         rings.append(ring)
 
     for i in range(len(rings) - 1):
         r0, r1 = rings[i], rings[i + 1]
         for s in range(segs):
             sn = (s + 1) % segs
-            f = bm_sh.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
-            # White pointer stripe along front (-Y) flute so rotation is clearly visible!
-            f.material_index = 1 if (i == 1 and s == 18) else 0
+            f = bm_sh.faces.new((r0[sn], r0[s], r1[s], r1[sn]))
+            # White pointer stripe along top (+Z, s=6) flute so rotation is clearly visible!
+            f.material_index = 1 if (i == 1 and s == 6) else 0
     c0 = bm_sh.verts.new(Vector((0.0, 0.0, 0.0)))
-    c1 = bm_sh.verts.new(Vector((0.0, 0.0, sh_h)))
+    c1 = bm_sh.verts.new(Vector((0.0, sh_len, 0.0)))
     for s in range(segs):
         sn = (s + 1) % segs
-        bm_sh.faces.new((c0, rings[0][sn], rings[0][s])).material_index = 0
-        bm_sh.faces.new((c1, rings[-1][s], rings[-1][sn])).material_index = 1 if s == 18 else 0
+        bm_sh.faces.new((c0, rings[0][s], rings[0][sn])).material_index = 0
+        bm_sh.faces.new((c1, rings[-1][sn], rings[-1][s])).material_index = 1 if s == 6 else 0
 
     ob_sh = finish_mesh_object("Step2_Clock_Pot_Shaft", bm_sh, [mat_shaft, mat_index], collection, smooth=False)
-    ob_sh.location = Vector((x2, cy_body, z_bush_top))
+    ob_sh.location = Vector((x2, y_bush_end, z_axis))
 
 
 # ---------------------------------------------------------------------------

@@ -548,6 +548,9 @@ function attachModel(root) {
   btnPlunger = null;
   potShaft = null;
   root.traverse((obj) => {
+    if (obj.name === "Step2_Clock_Pot_Shaft") {
+      potShaft = obj;
+    }
     if (!obj.isMesh) return;
     if (obj.name.includes("LED_CLK_Dome")) ledMeshes.CLK = obj;
     if (obj.name.includes("LED_QD_Dome")) ledMeshes.QD = obj;
@@ -558,8 +561,8 @@ function attachModel(root) {
       btnPlunger = obj;
       btnRestY = obj.position.y;
     }
-    if (obj.name.includes("Pot_Shaft")) {
-      potShaft = obj;
+    if (!potShaft && obj.name.includes("Pot_Shaft")) {
+      potShaft = obj.parent && obj.parent.name.includes("Pot_Shaft") ? obj.parent : obj;
     }
   });
 
@@ -576,17 +579,31 @@ function rebuildLabels(root) {
     labelGroup.remove(labelGroup.children[0]);
   }
   root.updateMatrixWorld(true);
-  const box = new THREE.Box3();
-  const center = new THREE.Vector3();
 
+  // Deduplicate multi-material glTF primitives (e.g. R_A_1k_1..6) into ONE union box per component!
+  const grouped = new Map();
+  const tmpBox = new THREE.Box3();
   root.traverse((obj) => {
     if (!obj.isMesh) return;
     const rule = LABEL_RULES.find((r) => obj.name.includes(r.match));
     if (!rule) return;
-    const stepMatch = /^Step(\d+)_/.exec(obj.name);
+    const baseName =
+      obj.parent && obj.parent.name && obj.parent.name.includes(rule.match)
+        ? obj.parent.name
+        : obj.name.replace(/_\d+$/, "");
+    const stepMatch = /^Step(\d+)_/.exec(baseName);
     const stepNum = stepMatch ? Number(stepMatch[1]) : 0;
 
-    box.setFromObject(obj);
+    tmpBox.setFromObject(obj);
+    if (!grouped.has(baseName)) {
+      grouped.set(baseName, { rule, stepNum, box: tmpBox.clone() });
+    } else {
+      grouped.get(baseName).box.union(tmpBox);
+    }
+  });
+
+  const center = new THREE.Vector3();
+  for (const { rule, stepNum, box } of grouped.values()) {
     box.getCenter(center);
 
     const el = document.createElement("div");
@@ -597,14 +614,14 @@ function rebuildLabels(root) {
     tag.position.set(center.x, box.max.y + rule.dy, center.z);
     tag.userData.stepNum = stepNum;
     labelGroup.add(tag);
-  });
+  }
 }
 
 function updatePotShaftRotation() {
   if (!potShaft) return;
-  // Map 0.5..5.0 Hz across ~250 degrees of potentiometer rotation
+  // Sideways shaft extends along glTF -Z (Blender +Y), so spin around local Z axis!
   const frac = (clockHz - 0.5) / 4.5;
-  potShaft.rotation.y = (frac - 0.5) * Math.PI * 1.4;
+  potShaft.rotation.z = -(frac - 0.5) * Math.PI * 1.4;
 }
 
 function applyStepVisibility() {
