@@ -1623,7 +1623,7 @@ def build_circuit_scene(mode_id: str, power_mode: str = "mb102", clock_mode: str
     bb_tex = generate_breadboard_top_texture()
     build_breadboard(root_col, bb_tex)
 
-    # Step 1: Power Supply Stage — either snap-on MB-102 power module OR LM7805 regulator
+    # Step 1: Power Supply Stage - either snap-on MB-102 power module OR LM7805 regulator
     if power_mode == "mb102":
         build_mb102_power_module(root_col)
     else:
@@ -1636,7 +1636,7 @@ def build_circuit_scene(mode_id: str, power_mode: str = "mb102", clock_mode: str
         build_jumper_wire("Step1_Power_RailBridge_5V",  (9, "bot_plus"),  (9, "top_plus"),   "red",   root_col, 0.0110)
         build_jumper_wire("Step1_Power_RailBridge_GND", (10, "bot_minus"), (10, "top_minus"), "black", root_col, 0.0135)
 
-    # Step 2: Clock Stage (Cols 15-24) — either NE555 1 Hz astable OR debounced Tactile Push-Button
+    # Step 2: Clock Stage (Cols 15-24) - either NE555 1 Hz astable OR debounced Tactile Push-Button
     if clock_mode == "button":
         build_tactile_button(col_left=18, col_right=20, collection=root_col)
         build_resistor("Step2_Clock_R_Pullup_1k", (18, "top_plus"), (18, "i"), ("brown", "black", "red", "gold"), root_col)
@@ -1692,7 +1692,7 @@ def build_circuit_scene(mode_id: str, power_mode: str = "mb102", clock_mode: str
         # Clock Output wire from NE555 Pin 3 -> IC 7493 Pin 14 (CKA)
         build_jumper_wire("Step2_Clock_Wire_OUT_to_CKA", (18, "d"), (30, "g"), "cyan", root_col, 0.0155)
 
-    # Step 3: IC 7493 Counter Stage (Cols 30-36) — Pin 5 = VCC, Pin 10 = GND!
+    # Step 3: IC 7493 Counter Stage (Cols 30-36) - Pin 5 = VCC, Pin 10 = GND!
     build_dip_ic("Step3_IC7493_Chip", start_col=30, pin_count=14, label1="SN74LS93N", label2="4BIT CTR", collection=root_col)
     build_jumper_wire("Step3_IC7493_Wire_Pin5_VCC",  (34, "a"), (34, "bot_plus"),  "red",   root_col, 0.0060)
     build_jumper_wire("Step3_IC7493_Wire_Pin10_GND", (34, "j"), (34, "top_minus"), "black", root_col, 0.0060)

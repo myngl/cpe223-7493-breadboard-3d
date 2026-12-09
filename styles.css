@@ -486,7 +486,7 @@ input:focus-visible {
   border-bottom-color: var(--ink);
 }
 
-/* Right Guide Drawer - Flat Editorial Layout, No Nested Cards */
+/* Right panel */
 .guide-panel {
   min-height: 0;
   overflow-y: auto;
