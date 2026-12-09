@@ -490,7 +490,7 @@ input:focus-visible {
 .guide-panel {
   min-height: 0;
   overflow-y: auto;
-  padding: 24px 22px 28px;
+  padding: 0 22px 28px;
   background: var(--paper);
   border-left: 1px solid var(--rule);
   display: flex;
@@ -500,6 +500,172 @@ input:focus-visible {
 
 .guide-panel.is-collapsed {
   display: none;
+}
+
+/* Sticky 3-Tab Switcher at Top of Right Drawer */
+.drawer-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  margin: 0 -22px 18px;
+  padding: 0 22px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+
+.drawer-tab {
+  position: relative;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 13px 2px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.drawer-tab:hover {
+  color: var(--ink);
+}
+
+.drawer-tab.is-active {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.drawer-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ink);
+}
+
+.tab-pane.is-hidden {
+  display: none;
+}
+
+.ic-meta {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.ic-notice {
+  margin: 12px 0 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.ic-notice.is-hidden {
+  display: none;
+}
+
+/* Inline Monochrome DIP Pinout Diagrams */
+.dip-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 4px 0 10px;
+}
+
+.dip-pin-name {
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.dip-pin-name.is-pwr {
+  font-weight: 700;
+}
+
+.dip-pin-name.is-nc {
+  fill: var(--ink-tertiary);
+  font-weight: 400;
+}
+
+.dip-pin-num {
+  font-family: var(--font-sans);
+  font-size: 8.5px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink-secondary);
+}
+
+.dip-body-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  fill: var(--ink);
+}
+
+/* Pin-by-Pin Reference Table */
+.pin-table {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pin-table li {
+  padding: 9px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.pin-table li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.pin-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.pin-id {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.pin-id.is-pwr {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pin-id.is-nc {
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.pin-hole {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.pin-role {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
 }
 
 .panel-head {
@@ -814,9 +980,13 @@ input:focus-visible {
     min-width: 0;
     max-width: 100%;
     max-height: 40dvh;
-    padding: 16px 14px 20px;
+    padding: 0 14px 20px;
     border-left: none;
     border-top: 1px solid var(--rule);
+  }
+  .drawer-tabs {
+    margin: 0 -14px 14px;
+    padding: 0 14px;
   }
   .panel-title {
     font-size: 20px;

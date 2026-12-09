@@ -206,6 +206,7 @@ const viewer = document.querySelector("#viewer");
 const loadingState = document.querySelector("#loadingState");
 const loadingLabel = document.querySelector("#loadingLabel");
 const guidePanel = document.querySelector("#guidePanel");
+const ne555Notice = document.querySelector("#ne555Notice");
 const toggleGuideBtn = document.querySelector("#toggleGuide");
 const toggleLabelsBtn = document.querySelector("#toggleLabels");
 const potCtrl = document.querySelector("#potCtrl");
@@ -450,13 +451,20 @@ function bindUI() {
     });
   }
 
+  for (const tab of document.querySelectorAll(".drawer-tab")) {
+    tab.addEventListener("click", () => {
+      switchDrawerTab(tab.dataset.tab, true);
+    });
+  }
+
+  const hashTab = window.location.hash.replace(/^#/, "");
+  if (hashTab === "ne555" || hashTab === "ic7493") {
+    switchDrawerTab(hashTab, false);
+  }
+
   for (const btn of document.querySelectorAll(".cam-btn")) {
     btn.addEventListener("click", () => {
-      const key = btn.dataset.cam;
-      for (const b of document.querySelectorAll(".cam-btn")) {
-        b.classList.toggle("is-active", b === btn);
-      }
-      flyToPreset(key);
+      selectCamPreset(btn.dataset.cam);
     });
   }
 
@@ -652,6 +660,10 @@ function updateGuideUI() {
   downloadGlb.href = `./assets/${key}.glb`;
   downloadGlb.setAttribute("download", `${key}.glb`);
 
+  if (ne555Notice) {
+    ne555Notice.classList.toggle("is-hidden", activeClock === "555");
+  }
+
   stepCounter.textContent = activeStep === 6 ? "All 6 steps" : `Step ${activeStep} of 6`;
   const stepData =
     activeStep === 6
@@ -713,6 +725,40 @@ function updateLedVisuals() {
 
   binValEl.textContent = countVal.toString(2).padStart(4, "0");
   decValEl.textContent = String(countVal);
+}
+
+function switchDrawerTab(target, animateCam = true) {
+  for (const t of document.querySelectorAll(".drawer-tab")) {
+    const active = t.dataset.tab === target;
+    t.classList.toggle("is-active", active);
+    t.setAttribute("aria-selected", String(active));
+  }
+  for (const pane of document.querySelectorAll(".tab-pane")) {
+    pane.classList.toggle("is-hidden", pane.dataset.pane !== target);
+  }
+  guidePanel.scrollTop = 0;
+
+  if (target === "ne555") {
+    selectCamPreset("clock", animateCam);
+  } else if (target === "ic7493") {
+    selectCamPreset("ic7493", animateCam);
+  }
+}
+
+function selectCamPreset(key, animateCam = true) {
+  for (const b of document.querySelectorAll(".cam-btn")) {
+    b.classList.toggle("is-active", b.dataset.cam === key);
+  }
+  if (!animateCam) {
+    const preset = CAM_PRESETS[key];
+    if (preset) {
+      camera.position.set(...preset.pos);
+      controls.target.set(...preset.target);
+      camAnim = null;
+    }
+    return;
+  }
+  flyToPreset(key);
 }
 
 function flyToPreset(key) {

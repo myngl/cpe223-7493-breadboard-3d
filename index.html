@@ -106,79 +106,313 @@
           </footer>
         </section>
 
-        <aside class="guide-panel" id="guidePanel" aria-label="Step-by-step breadboard build guide">
-          <div class="panel-head">
-            <h2 class="panel-title" id="modeTitle">Mod-10 BCD Decade Counter</h2>
-            <a class="dl-link" id="downloadGlb" href="./assets/exp1-mod10-bcd-mb102.glb" download>Download GLB</a>
+        <aside class="guide-panel" id="guidePanel" aria-label="Step-by-step breadboard guide and IC pinouts">
+          <div class="drawer-tabs" role="tablist" aria-label="Guide sections">
+            <button class="drawer-tab is-active" type="button" role="tab" aria-selected="true" data-tab="build">Build</button>
+            <button class="drawer-tab" type="button" role="tab" aria-selected="false" data-tab="ne555">NE555</button>
+            <button class="drawer-tab" type="button" role="tab" aria-selected="false" data-tab="ic7493">7493</button>
           </div>
 
-          <p class="mode-summary" id="modeSummary"></p>
-
-          <section class="guide-section" aria-label="Assembly steps">
-            <div class="section-row">
-              <h3 class="section-heading">Assembly Layer</h3>
-              <span class="step-counter" id="stepCounter">All 6 steps</span>
+          <!-- Tab 1: Step-by-Step Build Guide -->
+          <div class="tab-pane" id="tabBuild" data-pane="build">
+            <div class="panel-head">
+              <h2 class="panel-title" id="modeTitle">Mod-10 BCD Decade Counter</h2>
+              <a class="dl-link" id="downloadGlb" href="./assets/exp1-mod10-bcd-mb102.glb" download>Download GLB</a>
             </div>
 
-            <div class="step-tabs" id="stepPills" role="tablist" aria-label="Build steps">
-              <button class="step-pill" type="button" data-step="1">1</button>
-              <button class="step-pill" type="button" data-step="2">2</button>
-              <button class="step-pill" type="button" data-step="3">3</button>
-              <button class="step-pill" type="button" data-step="4">4</button>
-              <button class="step-pill" type="button" data-step="5">5</button>
-              <button class="step-pill is-active" type="button" data-step="6">All</button>
-            </div>
+            <p class="mode-summary" id="modeSummary"></p>
 
-            <div class="step-body" id="stepCard">
-              <h4 class="step-title" id="stepTitle"></h4>
-              <p class="step-desc" id="stepDesc"></p>
-              <ul class="wiring-list" id="wiringList"></ul>
-            </div>
-          </section>
-
-          <section class="guide-section" aria-label="Resistor and capacitor identification">
-            <h3 class="section-heading">Part Identification</h3>
-            <div class="spec-list">
-              <div class="key-row">
-                <span class="key-val">330 &#937;</span>
-                <span class="bands" aria-label="Orange, orange, brown, gold">
-                  <i style="background:#ea580c" title="Orange"></i>
-                  <i style="background:#ea580c" title="Orange"></i>
-                  <i style="background:#78350f" title="Brown"></i>
-                  <i style="background:#ca8a04" title="Gold"></i>
-                </span>
-                <span class="key-use">All 5 LEDs</span>
+            <section class="guide-section" aria-label="Assembly steps">
+              <div class="section-row">
+                <h3 class="section-heading">Assembly Layer</h3>
+                <span class="step-counter" id="stepCounter">All 6 steps</span>
               </div>
-              <div class="key-row">
-                <span class="key-val">1 k&#937;</span>
-                <span class="bands" aria-label="Brown, black, red, gold">
-                  <i style="background:#78350f" title="Brown"></i>
-                  <i style="background:#111111" title="Black"></i>
-                  <i style="background:#dc2626" title="Red"></i>
-                  <i style="background:#ca8a04" title="Gold"></i>
-                </span>
-                <span class="key-use">555 RA, RBmin, pull-up</span>
-              </div>
-              <div class="key-row">
-                <span class="key-val">104 / 103</span>
-                <span class="key-use">0.1 uF decouple, 0.01 uF Pin 5</span>
-              </div>
-            </div>
-          </section>
 
-          <section class="guide-section" aria-label="IC 7493 pinout">
-            <h3 class="section-heading">7493 Pinout</h3>
-            <p class="pin-note">
-              Power is on <strong>Pin 5 (34e) = +5V</strong> and <strong>Pin 10 (34f) = GND</strong>, not Pin 14 and Pin 7.
+              <div class="step-tabs" id="stepPills" role="tablist" aria-label="Build steps">
+                <button class="step-pill" type="button" data-step="1">1</button>
+                <button class="step-pill" type="button" data-step="2">2</button>
+                <button class="step-pill" type="button" data-step="3">3</button>
+                <button class="step-pill" type="button" data-step="4">4</button>
+                <button class="step-pill" type="button" data-step="5">5</button>
+                <button class="step-pill is-active" type="button" data-step="6">All</button>
+              </div>
+
+              <div class="step-body" id="stepCard">
+                <h4 class="step-title" id="stepTitle"></h4>
+                <p class="step-desc" id="stepDesc"></p>
+                <ul class="wiring-list" id="wiringList"></ul>
+              </div>
+            </section>
+
+            <section class="guide-section" aria-label="Resistor and capacitor identification">
+              <h3 class="section-heading">Part Identification</h3>
+              <div class="spec-list">
+                <div class="key-row">
+                  <span class="key-val">330 &#937;</span>
+                  <span class="bands" aria-label="Orange, orange, brown, gold">
+                    <i style="background:#ea580c" title="Orange"></i>
+                    <i style="background:#ea580c" title="Orange"></i>
+                    <i style="background:#78350f" title="Brown"></i>
+                    <i style="background:#ca8a04" title="Gold"></i>
+                  </span>
+                  <span class="key-use">All 5 LEDs</span>
+                </div>
+                <div class="key-row">
+                  <span class="key-val">1 k&#937;</span>
+                  <span class="bands" aria-label="Brown, black, red, gold">
+                    <i style="background:#78350f" title="Brown"></i>
+                    <i style="background:#111111" title="Black"></i>
+                    <i style="background:#dc2626" title="Red"></i>
+                    <i style="background:#ca8a04" title="Gold"></i>
+                  </span>
+                  <span class="key-use">555 RA, RBmin, pull-up</span>
+                </div>
+                <div class="key-row">
+                  <span class="key-val">104 / 103</span>
+                  <span class="key-use">0.1 uF decouple, 0.01 uF Pin 5</span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Tab 2: NE555 Timer Pinout & Function -->
+          <div class="tab-pane is-hidden" id="tabNe555" data-pane="ne555">
+            <div class="panel-head">
+              <h2 class="panel-title">NE555 Timer</h2>
+              <span class="ic-meta">DIP-8, Cols 16 to 19</span>
+            </div>
+
+            <p class="mode-summary">
+              Astable square-wave clock generator. Repeatedly charges and discharges the 10 uF timing capacitor between 1/3 Vcc (1.67V) and 2/3 Vcc (3.33V) to drive the 7493 clock input.
             </p>
-            <div class="pin-grid">
-              <span><b>1</b> CKB (30e)</span><span><b>14</b> CKA (30f)</span>
-              <span><b>2</b> R0(1) (31e)</span><span><b>12</b> QA (32f)</span>
-              <span><b>3</b> R0(2) (32e)</span><span><b>11</b> QD (33f)</span>
-              <span><b>5</b> VCC (34e)</span><span><b>10</b> GND (34f)</span>
-              <span><b>9</b> QB (35f)</span><span><b>8</b> QC (36f)</span>
+
+            <p class="ic-notice is-hidden" id="ne555Notice">
+              Clock is set to Button mode. Switch to NE555 in the top bar to inspect this IC on the board.
+            </p>
+
+            <section class="guide-section" aria-label="NE555 top-view pin diagram">
+              <h3 class="section-heading">Top View (Notch Left)</h3>
+              <svg class="dip-svg" viewBox="0 0 300 132" role="img" aria-label="NE555 DIP-8 top-view pinout diagram with notch on left">
+                <!-- Top row labels (Pins 8, 7, 6, 5) -->
+                <g class="dip-top-labels">
+                  <text x="68" y="14" text-anchor="middle" class="dip-pin-name is-pwr">VCC</text>
+                  <text x="68" y="27" text-anchor="middle" class="dip-pin-num">8 (16f)</text>
+                  <text x="122" y="14" text-anchor="middle" class="dip-pin-name">DISCH</text>
+                  <text x="122" y="27" text-anchor="middle" class="dip-pin-num">7 (17f)</text>
+                  <text x="176" y="14" text-anchor="middle" class="dip-pin-name">THRES</text>
+                  <text x="176" y="27" text-anchor="middle" class="dip-pin-num">6 (18f)</text>
+                  <text x="230" y="14" text-anchor="middle" class="dip-pin-name">CTRL</text>
+                  <text x="230" y="27" text-anchor="middle" class="dip-pin-num">5 (19f)</text>
+                </g>
+                <!-- Top pins -->
+                <rect x="63" y="32" width="10" height="10" fill="#0a0a0a" />
+                <rect x="117" y="32" width="10" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="171" y="32" width="10" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="225" y="32" width="10" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <!-- DIP body -->
+                <rect x="38" y="42" width="222" height="48" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.5" />
+                <path d="M 38 57 A 9 9 0 0 1 38 75" fill="#0a0a0a" />
+                <text x="152" y="70" text-anchor="middle" class="dip-body-label">NE555P</text>
+                <!-- Bottom pins -->
+                <rect x="63" y="90" width="10" height="10" fill="#0a0a0a" />
+                <rect x="117" y="90" width="10" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="171" y="90" width="10" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="225" y="90" width="10" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <!-- Bottom row labels (Pins 1, 2, 3, 4) -->
+                <g class="dip-bot-labels">
+                  <text x="68" y="114" text-anchor="middle" class="dip-pin-num">1 (16e)</text>
+                  <text x="68" y="127" text-anchor="middle" class="dip-pin-name is-pwr">GND</text>
+                  <text x="122" y="114" text-anchor="middle" class="dip-pin-num">2 (17e)</text>
+                  <text x="122" y="127" text-anchor="middle" class="dip-pin-name">TRIG</text>
+                  <text x="176" y="114" text-anchor="middle" class="dip-pin-num">3 (18e)</text>
+                  <text x="176" y="127" text-anchor="middle" class="dip-pin-name">OUT</text>
+                  <text x="230" y="114" text-anchor="middle" class="dip-pin-num">4 (19e)</text>
+                  <text x="230" y="127" text-anchor="middle" class="dip-pin-name">RESET</text>
+                </g>
+              </svg>
+            </section>
+
+            <section class="guide-section" aria-label="NE555 pin descriptions">
+              <h3 class="section-heading">Pin Functions</h3>
+              <ul class="pin-table">
+                <li>
+                  <div class="pin-head"><span class="pin-id is-pwr">Pin 1 GND</span><span class="pin-hole">16e</span></div>
+                  <p class="pin-role">0V ground reference. Tied directly to the bottom negative rail.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 2 TRIG</span><span class="pin-hole">17e</span></div>
+                  <p class="pin-role">Trigger comparator. Flips output HIGH when the 10 uF capacitor drops below 1/3 Vcc. Jumpered to Pin 6.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 3 OUT</span><span class="pin-hole">18e</span></div>
+                  <p class="pin-role">Clock square-wave output (0V or 5V). Drives the red clock LED (330 ohm) and 7493 Pin 14 (CKA).</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 4 RESET</span><span class="pin-hole">19e</span></div>
+                  <p class="pin-role">Active-LOW override. Tied to +5V so the timer stays enabled.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 5 CTRL</span><span class="pin-hole">19f</span></div>
+                  <p class="pin-role">Internal 2/3 Vcc voltage divider tap. Bypassed to GND with the 103 (0.01 uF) cap to prevent jitter.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 6 THRES</span><span class="pin-hole">18f</span></div>
+                  <p class="pin-role">Threshold comparator. Flips output LOW and starts discharging when the 10 uF cap reaches 2/3 Vcc.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 7 DISCH</span><span class="pin-hole">17f</span></div>
+                  <p class="pin-role">Internal open-collector drain between RA (1k) and RBmin + Pot. Drains the 10 uF cap to GND while output is LOW.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id is-pwr">Pin 8 VCC</span><span class="pin-hole">16f</span></div>
+                  <p class="pin-role">Positive +5V supply from the top power rail.</p>
+                </li>
+              </ul>
+            </section>
+
+            <section class="guide-section" aria-label="NE555 astable frequency">
+              <h3 class="section-heading">Clock Frequency</h3>
+              <p class="step-desc">
+                f = 1.44 / ((RA + 2 RB) x C), where RA is 1 k ohm, RB is 1 k ohm plus the potentiometer, and C is 10 uF. Turning the pot lowers RB and speeds up the blink rate.
+              </p>
+            </section>
+          </div>
+
+          <!-- Tab 3: IC 7493 Counter Pinout & Function -->
+          <div class="tab-pane is-hidden" id="tab7493" data-pane="ic7493">
+            <div class="panel-head">
+              <h2 class="panel-title">IC 7493 Counter</h2>
+              <span class="ic-meta">DIP-14, Cols 30 to 36</span>
             </div>
-          </section>
+
+            <p class="mode-summary">
+              4-bit asynchronous ripple counter split into a 1-bit stage (CKA to QA) and a 3-bit stage (CKB to QB, QC, QD), plus a built-in 2-input reset gate on R0(1) and R0(2).
+            </p>
+
+            <section class="guide-section" aria-label="IC 7493 top-view pin diagram">
+              <h3 class="section-heading">Top View (Notch Left)</h3>
+              <svg class="dip-svg" viewBox="0 0 320 132" role="img" aria-label="IC 7493 DIP-14 top-view pinout diagram with notch on left">
+                <!-- Top row labels (Pins 14 down to 8) -->
+                <g class="dip-top-labels">
+                  <text x="48" y="14" text-anchor="middle" class="dip-pin-name">CKA</text>
+                  <text x="48" y="27" text-anchor="middle" class="dip-pin-num">14</text>
+                  <text x="86" y="14" text-anchor="middle" class="dip-pin-name is-nc">NC</text>
+                  <text x="86" y="27" text-anchor="middle" class="dip-pin-num">13</text>
+                  <text x="124" y="14" text-anchor="middle" class="dip-pin-name">QA</text>
+                  <text x="124" y="27" text-anchor="middle" class="dip-pin-num">12</text>
+                  <text x="162" y="14" text-anchor="middle" class="dip-pin-name">QD</text>
+                  <text x="162" y="27" text-anchor="middle" class="dip-pin-num">11</text>
+                  <text x="200" y="14" text-anchor="middle" class="dip-pin-name is-pwr">GND</text>
+                  <text x="200" y="27" text-anchor="middle" class="dip-pin-num">10</text>
+                  <text x="238" y="14" text-anchor="middle" class="dip-pin-name">QB</text>
+                  <text x="238" y="27" text-anchor="middle" class="dip-pin-num">9</text>
+                  <text x="276" y="14" text-anchor="middle" class="dip-pin-name">QC</text>
+                  <text x="276" y="27" text-anchor="middle" class="dip-pin-num">8</text>
+                </g>
+                <!-- Top pins -->
+                <rect x="44" y="32" width="8" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="82" y="32" width="8" height="10" fill="none" stroke="#a3a3a3" stroke-width="1.2" />
+                <rect x="120" y="32" width="8" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="158" y="32" width="8" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="196" y="32" width="8" height="10" fill="#0a0a0a" />
+                <rect x="234" y="32" width="8" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="272" y="32" width="8" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <!-- DIP body -->
+                <rect x="24" y="42" width="276" height="48" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.5" />
+                <path d="M 24 57 A 9 9 0 0 1 24 75" fill="#0a0a0a" />
+                <text x="164" y="70" text-anchor="middle" class="dip-body-label">SN74LS93N</text>
+                <!-- Bottom pins -->
+                <rect x="44" y="90" width="8" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="82" y="90" width="8" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="120" y="90" width="8" height="10" fill="none" stroke="#0a0a0a" stroke-width="1.2" />
+                <rect x="158" y="90" width="8" height="10" fill="none" stroke="#a3a3a3" stroke-width="1.2" />
+                <rect x="196" y="90" width="8" height="10" fill="#0a0a0a" />
+                <rect x="234" y="90" width="8" height="10" fill="none" stroke="#a3a3a3" stroke-width="1.2" />
+                <rect x="272" y="90" width="8" height="10" fill="none" stroke="#a3a3a3" stroke-width="1.2" />
+                <!-- Bottom row labels (Pins 1 to 7) -->
+                <g class="dip-bot-labels">
+                  <text x="48" y="114" text-anchor="middle" class="dip-pin-num">1</text>
+                  <text x="48" y="127" text-anchor="middle" class="dip-pin-name">CKB</text>
+                  <text x="86" y="114" text-anchor="middle" class="dip-pin-num">2</text>
+                  <text x="86" y="127" text-anchor="middle" class="dip-pin-name">R0(1)</text>
+                  <text x="124" y="114" text-anchor="middle" class="dip-pin-num">3</text>
+                  <text x="124" y="127" text-anchor="middle" class="dip-pin-name">R0(2)</text>
+                  <text x="162" y="114" text-anchor="middle" class="dip-pin-num">4</text>
+                  <text x="162" y="127" text-anchor="middle" class="dip-pin-name is-nc">NC</text>
+                  <text x="200" y="114" text-anchor="middle" class="dip-pin-num">5</text>
+                  <text x="200" y="127" text-anchor="middle" class="dip-pin-name is-pwr">VCC</text>
+                  <text x="238" y="114" text-anchor="middle" class="dip-pin-num">6</text>
+                  <text x="238" y="127" text-anchor="middle" class="dip-pin-name is-nc">NC</text>
+                  <text x="276" y="114" text-anchor="middle" class="dip-pin-num">7</text>
+                  <text x="276" y="127" text-anchor="middle" class="dip-pin-name is-nc">NC</text>
+                </g>
+              </svg>
+              <p class="pin-note">
+                Power is on center pins <strong>Pin 5 (34e) = +5V</strong> and <strong>Pin 10 (34f) = GND</strong>, not Pin 14 and Pin 7.
+              </p>
+            </section>
+
+            <section class="guide-section" aria-label="IC 7493 pin descriptions">
+              <h3 class="section-heading">Pin Functions</h3>
+              <ul class="pin-table">
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 1 CKB</span><span class="pin-hole">30e</span></div>
+                  <p class="pin-role">Clock input for the 3-bit stage (QB, QC, QD). Jumpered from Pin 12 (QA) to form a 4-bit counter.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 2 R0(1)</span><span class="pin-hole">31e</span></div>
+                  <p class="pin-role">Reset input 1. Clears QD, QC, QB, QA to 0000 whenever both R0(1) and R0(2) are HIGH together.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 3 R0(2)</span><span class="pin-hole">32e</span></div>
+                  <p class="pin-role">Reset input 2. Paired with R0(1) to choose the counter modulus without external gates.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id is-nc">Pin 4, 6, 7, 13 NC</span><span class="pin-hole">33e, 35e, 36e, 31f</span></div>
+                  <p class="pin-role">Not connected internally. Leave these holes empty.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id is-pwr">Pin 5 VCC</span><span class="pin-hole">34e</span></div>
+                  <p class="pin-role">Positive +5V supply rail (center bottom pin).</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 8 QC</span><span class="pin-hole">36f</span></div>
+                  <p class="pin-role">Bit 2 output (weight 4). Drives the QC green LED via a 330 ohm resistor.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 9 QB</span><span class="pin-hole">35f</span></div>
+                  <p class="pin-role">Bit 1 output (weight 2). Drives the QB green LED via a 330 ohm resistor.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id is-pwr">Pin 10 GND</span><span class="pin-hole">34f</span></div>
+                  <p class="pin-role">0V ground return (center top pin).</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 11 QD</span><span class="pin-hole">33f</span></div>
+                  <p class="pin-role">Bit 3 MSB output (weight 8). Drives the QD green LED via a 330 ohm resistor.</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 12 QA</span><span class="pin-hole">32f</span></div>
+                  <p class="pin-role">Bit 0 LSB output (weight 1). Drives the QA LED and cascades back to Pin 1 (CKB).</p>
+                </li>
+                <li>
+                  <div class="pin-head"><span class="pin-id">Pin 14 CKA</span><span class="pin-hole">30f</span></div>
+                  <p class="pin-role">Primary clock input (falling-edge triggered). Receives the pulse from NE555 Pin 3 or the push-button.</p>
+                </li>
+              </ul>
+            </section>
+
+            <section class="guide-section" aria-label="Modulus reset jumper summary">
+              <h3 class="section-heading">Modulus Reset Jumpers</h3>
+              <ul class="wiring-list">
+                <li><span class="wire-tag">Mod-16 (0 to 15)</span><span class="hole-coord">R0(1), R0(2) to GND</span></li>
+                <li><span class="wire-tag">Mod-6 (resets on 0110)</span><span class="hole-coord">QB (9), QC (8)</span></li>
+                <li><span class="wire-tag">Mod-8 (resets on 1000)</span><span class="hole-coord">Both to QD (11)</span></li>
+                <li><span class="wire-tag">Mod-10 (resets on 1010)</span><span class="hole-coord">QB (9), QD (11)</span></li>
+                <li><span class="wire-tag">Mod-12 (resets on 1100)</span><span class="hole-coord">QC (8), QD (11)</span></li>
+              </ul>
+            </section>
+          </div>
         </aside>
       </div>
     </div>
