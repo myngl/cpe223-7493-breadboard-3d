@@ -7,8 +7,8 @@
       name="description"
       content="Interactive 3D breadboard models and step-by-step wiring guide for IC 7493 Mod-16, Mod-10 BCD, Mod-6, Mod-8, and Mod-12 counters."
     />
-    <meta name="theme-color" content="#0d1117" />
-    <title>IC 7493 Breadboard · 3D Viewer</title>
+    <meta name="theme-color" content="#fafaf9" />
+    <title>IC 7493 Breadboard 3D Viewer</title>
     <link rel="stylesheet" href="./styles.css" />
     <script type="importmap">
       {
@@ -20,165 +20,168 @@
     </script>
   </head>
   <body>
-    <main id="viewerShell" aria-label="Interactive 3D breadboard viewer">
-      <div id="viewer" aria-label="3D MB-102 breadboard canvas"></div>
-
-      <!-- Top Header & Mode Switcher -->
+    <div class="app-shell" id="viewerShell">
       <header class="topbar">
         <div class="brand">
           <h1 class="title">IC 7493 Breadboard</h1>
-          <p class="subtitle">CPE 223 · Exp. 1 · MB-102 830-Tie-Point</p>
+          <span class="meta">CPE 223, Exp. 1</span>
         </div>
 
         <nav class="modes" aria-label="Counter configuration">
-          <button class="mode-btn" type="button" data-mode="exp1-mod16-binary">Mod-16 Binary</button>
+          <button class="mode-btn" type="button" data-mode="exp1-mod16-binary">Mod-16</button>
           <button class="mode-btn is-active" type="button" data-mode="exp1-mod10-bcd">Mod-10 BCD</button>
           <button class="mode-btn" type="button" data-mode="exp1-mod6">Mod-6</button>
           <button class="mode-btn" type="button" data-mode="exp1-mod8">Mod-8</button>
           <button class="mode-btn" type="button" data-mode="exp1-mod12">Mod-12</button>
         </nav>
 
-        <div class="top-actions">
-          <div class="power-switch" role="group" aria-label="Clock source">
-            <button class="clk-btn is-active" type="button" data-clock="555">NE555 + Pot</button>
-            <button class="clk-btn" type="button" data-clock="button">Push-Button</button>
+        <div class="top-controls">
+          <div class="seg-group" role="group" aria-label="Clock source">
+            <button class="clk-btn is-active" type="button" data-clock="555">NE555</button>
+            <button class="clk-btn" type="button" data-clock="button">Button</button>
           </div>
-          <div class="power-switch" role="group" aria-label="Power supply">
+
+          <div class="seg-group" role="group" aria-label="Power supply">
             <button class="pwr-btn is-active" type="button" data-power="mb102">MB-102</button>
             <button class="pwr-btn" type="button" data-power="lm7805">LM7805</button>
           </div>
-          <button class="icon-btn is-active" id="toggleLabels" type="button" aria-pressed="true">
-            <span>Labels</span>
-          </button>
-          <button class="icon-btn" id="toggleGuide" type="button" aria-expanded="true" aria-controls="guidePanel">
-            <span>Guide</span>
-          </button>
+
+          <div class="seg-group" role="group" aria-label="Display options">
+            <button class="util-btn is-active" id="toggleLabels" type="button" aria-pressed="true">
+              Labels
+            </button>
+            <button class="util-btn is-active" id="toggleGuide" type="button" aria-expanded="true" aria-controls="guidePanel">
+              Guide
+            </button>
+          </div>
         </div>
       </header>
 
-      <!-- Loading Indicator -->
-      <div class="loading-state" id="loadingState" role="status" aria-live="polite">
-        <span class="loader" aria-hidden="true"></span>
-        <span id="loadingLabel">Loading 3D breadboard…</span>
-      </div>
+      <div class="workspace" id="workspace">
+        <section class="stage-pane" aria-label="Interactive 3D breadboard canvas">
+          <div class="stage-wrap">
+            <div id="viewer"></div>
 
-      <!-- Right Collapsible Step-by-Step Build Guide -->
-      <aside class="guide-panel" id="guidePanel" aria-label="Step-by-step breadboard build guide">
-        <div class="panel-head">
-          <div>
-            <span class="badge" id="modeBadge">MOD-10 · 0–9</span>
+            <div class="loading-state" id="loadingState" role="status" aria-live="polite">
+              <span class="loader" aria-hidden="true"></span>
+              <span id="loadingLabel">Loading model</span>
+            </div>
+          </div>
+
+          <footer class="control-bar">
+            <div class="sim-controls" aria-label="Live 3D counter simulation">
+              <button class="bar-btn is-primary" id="playToggle" type="button" title="Toggle clock">
+                Pause
+              </button>
+              <button class="bar-btn" id="stepPulse" type="button" title="Single clock pulse">+1</button>
+              <button class="bar-btn" id="resetCount" type="button" title="Reset counter to 0">Reset</button>
+
+              <div class="led-strip" aria-label="4-bit binary state">
+                <div class="led-readout"><span class="led-dot" id="uiLedD"></span><small>QD</small></div>
+                <div class="led-readout"><span class="led-dot" id="uiLedC"></span><small>QC</small></div>
+                <div class="led-readout"><span class="led-dot" id="uiLedB"></span><small>QB</small></div>
+                <div class="led-readout"><span class="led-dot" id="uiLedA"></span><small>QA</small></div>
+              </div>
+
+              <div class="num-readout" aria-live="off">
+                <span class="bin-val" id="binVal">0000</span>
+                <span class="dec-val" id="decVal">0</span>
+              </div>
+
+              <label class="pot-ctrl" id="potCtrl" title="Rotate 555 clock potentiometer">
+                <span>Rate</span>
+                <input id="potSlider" type="range" min="0.5" max="5" step="0.1" value="1.2" />
+                <span class="pot-hz" id="potHz">1.2 Hz</span>
+              </label>
+            </div>
+
+            <nav class="cam-controls" aria-label="Camera presets">
+              <button class="cam-btn is-active" type="button" data-cam="iso">Iso</button>
+              <button class="cam-btn" type="button" data-cam="top">Top</button>
+              <button class="cam-btn" type="button" data-cam="ic7493">7493</button>
+              <button class="cam-btn" type="button" data-cam="clock">Clock</button>
+              <button class="cam-btn" type="button" data-cam="leds">LEDs</button>
+              <button class="cam-btn" type="button" data-cam="power">Power</button>
+            </nav>
+          </footer>
+        </section>
+
+        <aside class="guide-panel" id="guidePanel" aria-label="Step-by-step breadboard build guide">
+          <div class="panel-head">
             <h2 class="panel-title" id="modeTitle">Mod-10 BCD Decade Counter</h2>
-          </div>
-          <a class="dl-link" id="downloadGlb" href="./assets/exp1-mod10-bcd.glb" download>GLB ↓</a>
-        </div>
-
-        <p class="mode-summary" id="modeSummary"></p>
-
-        <!-- Lego-Brick Assembly Steps -->
-        <section class="step-section" aria-label="Assembly steps">
-          <div class="section-row">
-            <span class="section-label">Assembly Layer</span>
-            <span class="step-counter" id="stepCounter">All 6 Steps</span>
-          </div>
-          <div class="step-pills" id="stepPills">
-            <button class="step-pill" type="button" data-step="1">1</button>
-            <button class="step-pill" type="button" data-step="2">2</button>
-            <button class="step-pill" type="button" data-step="3">3</button>
-            <button class="step-pill" type="button" data-step="4">4</button>
-            <button class="step-pill" type="button" data-step="5">5</button>
-            <button class="step-pill is-active" type="button" data-step="6">6 · All</button>
+            <a class="dl-link" id="downloadGlb" href="./assets/exp1-mod10-bcd-mb102.glb" download>Download GLB</a>
           </div>
 
-          <div class="step-card" id="stepCard">
-            <h3 class="step-title" id="stepTitle"></h3>
-            <p class="step-desc" id="stepDesc"></p>
-            <ul class="wiring-list" id="wiringList"></ul>
-          </div>
-        </section>
+          <p class="mode-summary" id="modeSummary"></p>
 
-        <!-- Resistor Color-Code Quick Key (No DMM Needed) -->
-        <section class="color-key" aria-label="Resistor color code key">
-          <span class="section-label">Resistor &amp; Cap Color Key</span>
-          <div class="key-row">
-            <span class="key-val">330 Ω</span>
-            <span class="bands">
-              <i style="background:#f97316" title="Orange"></i>
-              <i style="background:#f97316" title="Orange"></i>
-              <i style="background:#7c3f18" title="Brown"></i>
-              <i style="background:#d4af37" title="Gold"></i>
-            </span>
-            <span class="key-use">All 5 LEDs</span>
-          </div>
-          <div class="key-row">
-            <span class="key-val">1 kΩ</span>
-            <span class="bands">
-              <i style="background:#7c3f18" title="Brown"></i>
-              <i style="background:#111317" title="Black"></i>
-              <i style="background:#dc2626" title="Red"></i>
-              <i style="background:#d4af37" title="Gold"></i>
-            </span>
-            <span class="key-use">555 R<sub>A</sub>/R<sub>Bmin</sub> &amp; Pull-up</span>
-          </div>
-          <div class="key-row">
-            <span class="key-val">104 / 103</span>
-            <span class="key-use">104 = 0.1 µF · 103 = 0.01 µF (Pin 5)</span>
-          </div>
-        </section>
+          <section class="guide-section" aria-label="Assembly steps">
+            <div class="section-row">
+              <h3 class="section-heading">Assembly Layer</h3>
+              <span class="step-counter" id="stepCounter">All 6 steps</span>
+            </div>
 
-        <!-- Critical 7493 Pinout Reminder -->
-        <section class="callout" aria-label="IC 7493 pinout warning">
-          <strong>7493 Power Pins:</strong> <code>Pin 5 (34e) = +5V</code> · <code>Pin 10 (34f) = GND</code>.
-          Not Pin 14 / Pin 7!
-          <div class="pin-grid">
-            <span><b>1</b> CKB (30e)</span><span><b>14</b> CKA (30f)</span>
-            <span><b>2</b> R0(1) (31e)</span><span><b>12</b> QA (32f)</span>
-            <span><b>3</b> R0(2) (32e)</span><span><b>11</b> QD (33f)</span>
-            <span><b>5</b> VCC (34e)</span><span><b>10</b> GND (34f)</span>
-            <span><b>9</b> QB (35f)</span><span><b>8</b> QC (36f)</span>
-          </div>
-        </section>
-      </aside>
+            <div class="step-tabs" id="stepPills" role="tablist" aria-label="Build steps">
+              <button class="step-pill" type="button" data-step="1">1</button>
+              <button class="step-pill" type="button" data-step="2">2</button>
+              <button class="step-pill" type="button" data-step="3">3</button>
+              <button class="step-pill" type="button" data-step="4">4</button>
+              <button class="step-pill" type="button" data-step="5">5</button>
+              <button class="step-pill is-active" type="button" data-step="6">All</button>
+            </div>
 
-      <!-- Bottom Control Dock: Live Counter Playback + Camera Views -->
-      <footer class="dock">
-        <div class="counter-box" aria-label="Live 3D counter simulation">
-          <button class="dock-btn is-primary" id="playToggle" type="button" title="Toggle 1 Hz clock">
-            Pause
-          </button>
-          <button class="dock-btn" id="stepPulse" type="button" title="Single clock pulse">+1</button>
-          <button class="dock-btn" id="resetCount" type="button" title="Reset to 0">0</button>
+            <div class="step-body" id="stepCard">
+              <h4 class="step-title" id="stepTitle"></h4>
+              <p class="step-desc" id="stepDesc"></p>
+              <ul class="wiring-list" id="wiringList"></ul>
+            </div>
+          </section>
 
-          <div class="led-strip" aria-label="4-bit binary state">
-            <div class="led-readout"><span class="led-dot" id="uiLedD"></span><small>QD</small></div>
-            <div class="led-readout"><span class="led-dot" id="uiLedC"></span><small>QC</small></div>
-            <div class="led-readout"><span class="led-dot" id="uiLedB"></span><small>QB</small></div>
-            <div class="led-readout"><span class="led-dot" id="uiLedA"></span><small>QA</small></div>
-          </div>
+          <section class="guide-section" aria-label="Resistor and capacitor identification">
+            <h3 class="section-heading">Part Identification</h3>
+            <div class="spec-list">
+              <div class="key-row">
+                <span class="key-val">330 &#937;</span>
+                <span class="bands" aria-label="Orange, orange, brown, gold">
+                  <i style="background:#ea580c" title="Orange"></i>
+                  <i style="background:#ea580c" title="Orange"></i>
+                  <i style="background:#78350f" title="Brown"></i>
+                  <i style="background:#ca8a04" title="Gold"></i>
+                </span>
+                <span class="key-use">All 5 LEDs</span>
+              </div>
+              <div class="key-row">
+                <span class="key-val">1 k&#937;</span>
+                <span class="bands" aria-label="Brown, black, red, gold">
+                  <i style="background:#78350f" title="Brown"></i>
+                  <i style="background:#111111" title="Black"></i>
+                  <i style="background:#dc2626" title="Red"></i>
+                  <i style="background:#ca8a04" title="Gold"></i>
+                </span>
+                <span class="key-use">555 RA, RBmin, pull-up</span>
+              </div>
+              <div class="key-row">
+                <span class="key-val">104 / 103</span>
+                <span class="key-use">0.1 uF decouple, 0.01 uF Pin 5</span>
+              </div>
+            </div>
+          </section>
 
-          <div class="num-readout">
-            <span class="bin-val" id="binVal">0000</span>
-            <span class="dec-val" id="decVal">0</span>
-          </div>
-
-          <label class="pot-ctrl" id="potCtrl" title="Rotate 555 clock potentiometer">
-            <span>Pot</span>
-            <input id="potSlider" type="range" min="0.5" max="5" step="0.1" value="1.2" />
-            <span class="pot-hz" id="potHz">1.2 Hz</span>
-          </label>
-        </div>
-
-        <div class="cam-box" aria-label="Camera presets">
-          <button class="cam-btn is-active" type="button" data-cam="iso">Iso</button>
-          <button class="cam-btn" type="button" data-cam="top">Top Map</button>
-          <button class="cam-btn" type="button" data-cam="ic7493">IC 7493</button>
-          <button class="cam-btn" type="button" data-cam="clock">555 Clock</button>
-          <button class="cam-btn" type="button" data-cam="leds">LED Bar</button>
-          <button class="cam-btn" type="button" data-cam="power">Power</button>
-        </div>
-      </footer>
-
-      <p class="hint">Drag to orbit · Right-drag to pan · Scroll to zoom</p>
-    </main>
+          <section class="guide-section" aria-label="IC 7493 pinout">
+            <h3 class="section-heading">7493 Pinout</h3>
+            <p class="pin-note">
+              Power is on <strong>Pin 5 (34e) = +5V</strong> and <strong>Pin 10 (34f) = GND</strong>, not Pin 14 and Pin 7.
+            </p>
+            <div class="pin-grid">
+              <span><b>1</b> CKB (30e)</span><span><b>14</b> CKA (30f)</span>
+              <span><b>2</b> R0(1) (31e)</span><span><b>12</b> QA (32f)</span>
+              <span><b>3</b> R0(2) (32e)</span><span><b>11</b> QD (33f)</span>
+              <span><b>5</b> VCC (34e)</span><span><b>10</b> GND (34f)</span>
+              <span><b>9</b> QB (35f)</span><span><b>8</b> QC (36f)</span>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
 
     <noscript>This 3D breadboard viewer requires JavaScript and WebGL.</noscript>
     <script type="module" src="./app.js"></script>
